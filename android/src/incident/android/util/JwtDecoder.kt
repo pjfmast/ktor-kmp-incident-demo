@@ -1,23 +1,25 @@
 ﻿package incident.android.util
 
-import android.util.Base64
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 class JwtDecoder {
     companion object {
+        @OptIn(ExperimentalEncodingApi::class)
         fun getRoleFromToken(token: String): String? {
             return try {
                 val parts = token.split(".")
                 if (parts.size != 3) return null
 
-                val payload = String(
-                    Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_PADDING),
-                    Charsets.UTF_8
-                )
+                val payloadBytes = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(parts[1])
+                val payload = payloadBytes.decodeToString()
 
-                val jsonObject = JSONObject(payload)
-                jsonObject.getString("role")
-            } catch (e: Exception) {
+                val jsonElement = Json.parseToJsonElement(payload)
+                jsonElement.jsonObject["role"]?.jsonPrimitive?.content
+            } catch (_: Exception) {
                 null
             }
         }

@@ -2,6 +2,7 @@ product: jvm/app
 
 dependencies:
   - ../shared
+  - $libs.kotlinx.datetime
   - $libs.ktor.client.core
   - $libs.ktor.client.cio
   - $ktor.client.contentNegotiation

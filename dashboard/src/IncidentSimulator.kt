@@ -10,27 +10,33 @@ import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import kotlin.random.Random
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
-private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+private fun formatLocalTime(now: kotlinx.datetime.LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())): String {
+    val hour = now.hour.toString().padStart(2, '0')
+    val minute = now.minute.toString().padStart(2, '0')
+    val second = now.second.toString().padStart(2, '0')
+    return "$hour:$minute:$second"
+}
 
 private fun log(icon: String, message: String) {
-    val timestamp = LocalTime.now().format(timeFormatter)
+    val timestamp = formatLocalTime()
     println("[$timestamp] $icon $message")
 }
 
 private suspend fun waitRandomDelay(minMs: Long = 500L, maxMs: Long = 3000L) {
     val waitTime = Random.nextLong(minMs, maxMs + 1)
-    log("⏱️", "Wachten ${(waitTime / 1000.0).format(2)}s voor volgende simulatiestap...")
+    val waitSeconds = (waitTime / 100) / 10.0
+    log("⏱️", "Wachten ${waitSeconds}s voor volgende simulatiestap...")
     delay(waitTime.milliseconds)
 }
-
-private fun Double.format(digits: Int) = "%.${digits}f".format(this)
 
 suspend fun main(args: Array<String>) {
     val baseUrl = args.getOrNull(0)?.takeIf { it.startsWith("http") } ?: "http://localhost:8080"
@@ -327,6 +333,8 @@ suspend fun main(args: Array<String>) {
             }
         }
 
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         log("💥", "Fout opgetreden tijdens simulatie: ${e.message}")
         e.printStackTrace()

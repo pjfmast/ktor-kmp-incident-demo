@@ -1,18 +1,18 @@
 package incident.server
 
 import incident.server.core.DatabaseFactory
-import incident.server.incidents.ExposedIncidentRepository
-import incident.server.incidents.Incident
-import incident.server.incidents.IncidentImagesTable
-import incident.server.incidents.IncidentsTable
+import incident.server.incidents.*
 import incident.server.users.ExposedUserRepository
 import incident.server.users.User
 import incident.server.users.UsersTable
+import incident.server.users.seedDemoData
 import incident.shared.incidents.Category
 import incident.shared.incidents.Priority
 import incident.shared.incidents.Status
 import incident.shared.users.Role
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.v1.jdbc.deleteAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +26,11 @@ class ExposedRepositoriesTest {
     @BeforeTest
     fun setUp() {
         DatabaseFactory.init(listOf(UsersTable, IncidentsTable, IncidentImagesTable))
+        transaction {
+            IncidentImagesTable.deleteAll()
+            IncidentsTable.deleteAll()
+            UsersTable.deleteAll()
+        }
     }
 
     @Test
@@ -101,5 +106,32 @@ class ExposedRepositoriesTest {
         assertEquals("Pothole repaired", foundAfterUpdate.description)
         assertEquals(Status.RESOLVED, foundAfterUpdate.status)
         assertEquals(listOf("image3.jpeg"), foundAfterUpdate.images)
+    }
+
+    @Test
+    fun `seedDemoData populates users and incidents correctly in Exposed repositories`() = runBlocking {
+        userRepository.seedDemoData()
+        incidentRepository.seedDemoData(userRepository)
+
+        val users = userRepository.findAll()
+        val incidents = incidentRepository.findAll()
+
+        assertEquals(9, users.size)
+        assertEquals(13, incidents.size)
+
+        val henk = userRepository.findByUsername("Henk")
+        assertNotNull(henk)
+        val henkIncidents = incidentRepository.findIncidentsForUser(henk.id)
+        assertEquals(2, henkIncidents.size)
+
+        val anne = userRepository.findByUsername("Anne")
+        assertNotNull(anne)
+        val anneIncidents = incidentRepository.findIncidentsForUser(anne.id)
+        assertEquals(2, anneIncidents.size)
+
+        val ron = userRepository.findByUsername("Ron")
+        assertNotNull(ron)
+        val ronIncidents = incidentRepository.findIncidentsForUser(ron.id)
+        assertEquals(4, ronIncidents.size)
     }
 }

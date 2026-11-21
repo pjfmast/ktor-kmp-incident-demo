@@ -4,12 +4,13 @@ import android.util.Log
 import incident.android.data.model.ApiResult
 import incident.android.data.store.TokenPreferences
 import io.ktor.client.call.*
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.net.SocketTimeoutException
+import kotlinx.io.IOException
 
 suspend inline fun <reified T> performRequest(
     tokenPreferences: TokenPreferences,
@@ -34,8 +35,11 @@ suspend inline fun <reified T> performRequest(
             response.status.isSuccess() -> ApiResult.Success(response.body())
             else -> ApiResult.HttpError(response.status.value, response.status.description)
         }
-    } catch (e: SocketTimeoutException) {
+    } catch (e: HttpRequestTimeoutException) {
         Log.e("ApiUtils", "Request timeout", e)
+        ApiResult.Timeout(e)
+    } catch (e: SocketTimeoutException) {
+        Log.e("ApiUtils", "Socket timeout", e)
         ApiResult.Timeout(e)
     } catch (e: IOException) {
         Log.e("ApiUtils", "Network error", e)

@@ -7,10 +7,11 @@ import incident.shared.auth.LoginRequest
 import incident.shared.auth.TokenResponse
 import io.ktor.client.*
 import io.ktor.client.call.*
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.*
 import io.ktor.http.*
-import java.io.IOException
-import java.net.SocketTimeoutException
+import kotlinx.io.IOException
 
 class AuthApi(
     private val client: HttpClient,
@@ -32,8 +33,11 @@ class AuthApi(
             } else {
                 ApiResult.HttpError(response.status.value, response.status.description)
             }
-        } catch (e: SocketTimeoutException) {
+        } catch (e: HttpRequestTimeoutException) {
             Log.e("AuthApi", "Login timeout at $baseUrl/login", e)
+            ApiResult.Timeout(e)
+        } catch (e: SocketTimeoutException) {
+            Log.e("AuthApi", "Login socket timeout at $baseUrl/login", e)
             ApiResult.Timeout(e)
         } catch (e: IOException) {
             Log.e("AuthApi", "Login network error at $baseUrl/login", e)

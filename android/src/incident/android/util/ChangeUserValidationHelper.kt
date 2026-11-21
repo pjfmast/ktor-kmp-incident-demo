@@ -2,9 +2,13 @@
 
 import android.content.Context
 import android.widget.Toast
-import java.util.regex.Pattern
 
 object ChangeUserValidationHelper {
+
+    private val EMAIL_REGEX = Regex(
+        "^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,6}$",
+        RegexOption.IGNORE_CASE
+    )
 
     fun validateUserProfile(
         context: Context,
@@ -67,11 +71,7 @@ object ChangeUserValidationHelper {
     }
 
     private fun isValidEmail(email: String): Boolean {
-        val emailRegex = Pattern.compile(
-            "^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,6}$",
-            Pattern.CASE_INSENSITIVE
-        )
-        return emailRegex.matcher(email).matches()
+        return EMAIL_REGEX.matches(email)
     }
 
     private fun showToast(context: Context, message: String) {

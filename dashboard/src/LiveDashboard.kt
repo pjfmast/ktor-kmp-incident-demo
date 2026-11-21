@@ -11,9 +11,18 @@ import io.ktor.client.plugins.sse.*
 import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import kotlin.time.Clock
+
+private fun formatLocalTime(now: kotlinx.datetime.LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())): String {
+    val hour = now.hour.toString().padStart(2, '0')
+    val minute = now.minute.toString().padStart(2, '0')
+    val second = now.second.toString().padStart(2, '0')
+    return "$hour:$minute:$second"
+}
 
 suspend fun main(args: Array<String>) {
     val username = args.getOrNull(0)?.takeIf { it.isNotBlank() } ?: "Ron"
@@ -53,7 +62,6 @@ suspend fun main(args: Array<String>) {
 
         var heartbeatCount = 0
         var pulse = false
-        val timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
         // TODO: [SSE Stap 9] SSE stream consumeren in Ktor Client (CIO) met heartbeat en incident-verwerking
         client.serverSentEvents(
@@ -71,7 +79,7 @@ suspend fun main(args: Array<String>) {
                     heartbeatCount++
                     pulse = !pulse
                     val heartIcon = if (pulse) "💓" else "💗"
-                    val timestamp = LocalTime.now().format(timeFormatter)
+                    val timestamp = formatLocalTime()
                     val info = if (data.isNotBlank()) " ($data)" else ""
                     print("\r$heartIcon [LIVE] [$timestamp] [$username] Verbinding actief • Hartslag #$heartbeatCount$info   ")
                     System.out.flush()
@@ -95,6 +103,8 @@ suspend fun main(args: Array<String>) {
                 }
             }
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         println("\n⚠️ Verbindingsfout: ${e.message}")
         println("Controleer of de Ktor server gestart is op http://localhost:8080.")

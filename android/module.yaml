@@ -35,7 +35,7 @@ dependencies:
 
   # Coil
   - $libs.coil.compose
-  - $libs.coil.network.okhttp
+  - $libs.coil.network.ktor3
 
   # MapLibre & Location
   - org.maplibre.compose:maplibre-compose:0.20.0

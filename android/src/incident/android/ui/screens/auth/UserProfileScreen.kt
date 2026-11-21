@@ -20,7 +20,7 @@ import incident.shared.users.UserResponse
 import kotlinx.serialization.json.Json
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.net.URLDecoder
+import io.ktor.http.decodeURLQueryComponent
 import android.widget.Toast
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.stringResource
@@ -36,7 +36,7 @@ fun UserProfileScreen(
     val initialUser = remember(userJson) {
         userJson?.let { json ->
             try {
-                val decodedJson = URLDecoder.decode(json, "UTF-8")
+                val decodedJson = json.decodeURLQueryComponent()
                 Json.decodeFromString<UserResponse>(decodedJson)
             } catch (_: Exception) {
                 null
