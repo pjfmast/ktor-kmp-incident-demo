@@ -8,6 +8,7 @@ import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.statement.*
 import io.ktor.http.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
@@ -44,6 +45,8 @@ suspend inline fun <reified T> performRequest(
     } catch (e: IOException) {
         Log.e("ApiUtils", "Network error", e)
         ApiResult.NetworkError(e)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.e("ApiUtils", "Unexpected error", e)
         ApiResult.Unknown(e)

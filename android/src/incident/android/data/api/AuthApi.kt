@@ -11,6 +11,7 @@ import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.*
 import io.ktor.http.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 
 class AuthApi(
@@ -42,6 +43,8 @@ class AuthApi(
         } catch (e: IOException) {
             Log.e("AuthApi", "Login network error at $baseUrl/login", e)
             ApiResult.NetworkError(e)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("AuthApi", "Login unexpected error at $baseUrl/login", e)
             ApiResult.NetworkError(e)

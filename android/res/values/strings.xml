@@ -117,7 +117,10 @@
     <string name="category_lowercase">Category</string>
     <string name="use_current_location">Use Current Location</string>
     <string name="go_to_details">Go to details</string>
-    <string name="location_permission_is_required_to_show_the_map">Location permission is required to show the map</string>
+    <string name="location_permission_needed">Allow location access to show your position on the map.</string>
     <string name="grant_permission">Grant Permission</string>
+    <string name="open_settings">Open settings</string>
+    <string name="location_unavailable">Location is unavailable on this device.</string>
+    <string name="location_services_disabled">Enable location services and try again.</string>
     <string name="tap_on_the_map_to_select_a_new_location">Tap on the map to select a new location</string>
 </resources>

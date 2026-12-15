@@ -7,9 +7,9 @@ dependencies:
   - androidx.activity:activity-compose:1.13.0
 
   # Compose & UI
-  - androidx.compose.ui:ui:1.12.1
-  - androidx.compose.ui:ui-graphics:1.12.1
-  - androidx.compose.ui:ui-tooling-preview:1.12.1
+  - androidx.compose.ui:ui:1.13.0
+  - androidx.compose.ui:ui-graphics:1.13.0
+  - androidx.compose.ui:ui-tooling-preview:1.13.0
   - androidx.compose.material3:material3:1.4.0
 
   # Navigation3 & Lifecycle Navigation3
@@ -38,8 +38,8 @@ dependencies:
   - $libs.coil.network.ktor3
 
   # MapLibre & Location
-  - org.maplibre.compose:maplibre-compose:0.20.0
-  - org.maplibre.compose:maplibre-compose-runtime-vulkan-android:0.20.0
+  - org.maplibre.compose:maplibre-compose:0.21.0
+  - org.maplibre.compose:maplibre-compose-runtime-vulkan-android:0.21.0
 
   - $libs.kotlinx.datetime
 
@@ -52,7 +52,9 @@ settings:
     applicationId: incident.android
     versionCode: 1
     versionName: "1.0"
-    compileSdk: 37
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
     minSdk: 26
     targetSdk: 37
     abiFilters: [ arm64-v8a, armeabi-v7a, x86_64 ]

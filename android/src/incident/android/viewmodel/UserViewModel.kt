@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import incident.android.data.model.ApiResult
 import incident.android.data.repository.UserRepository
 import incident.shared.users.UpdateUserRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,6 +50,8 @@ class UserViewModel(
                         is ApiResult.Unauthorized -> UserUiState(updateSuccess = false, errorMessage = null, unauthorizedState = true)
                     }
                     _uiState.update { newState }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     _uiState.update { it.copy(errorMessage = "Unexpected error: ${e.message ?: "Please try again"}") }
                 }

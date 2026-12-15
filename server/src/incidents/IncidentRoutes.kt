@@ -214,7 +214,7 @@ private suspend fun RoutingContext.getIncidentsPaginated(incidentService: Incide
     }
 
     // Get paginated incidents
-    val (incidents, totalCount) = incidentService.findAllPaginated(currentPage, currentPageSize)
+    (val incidents = items, val totalCount) = incidentService.findAllPaginated(currentPage, currentPageSize)
 
     // Map to response objects and wrap in PaginatedItemResponse
     val paginatedResponse = PaginatedItemResponse(

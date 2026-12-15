@@ -41,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,7 @@ import incident.android.R
 import incident.android.ui.components.IncidentMap
 import incident.android.ui.components.LoadingOverlay
 import incident.android.ui.components.TopNavBar
+import incident.android.ui.components.rememberIncidentLocationState
 import incident.android.ui.icons.AddIcon
 import incident.android.ui.icons.CheckCircleFilledIcon
 import incident.android.ui.icons.CloseIcon
@@ -77,6 +79,12 @@ import incident.android.util.rememberPhotoPermissionLauncher
 import incident.android.viewmodel.ReportIncidentUiState
 import incident.android.viewmodel.ReportIncidentViewModel
 import incident.shared.incidents.Category
+import org.maplibre.compose.location.LocationBackendAvailability
+import org.maplibre.compose.location.LocationPermission
+import org.maplibre.compose.location.LocationTrackingEffect
+import org.maplibre.compose.location.LocationTrackingStatus
+import org.maplibre.compose.location.LocationUnavailableReason
+import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -170,11 +178,8 @@ fun ReportIncidentScreen(
                     }
                 },
                 onRemovePhoto = { viewModel.removePhoto(it.toString()) },
-                onUseCurrentLocation = { viewModel.requestUseCurrentLocation() },
                 onLocationSelected = { lat, lon -> viewModel.updateLocation(lat, lon) },
                 onMapTouch = { isTouching -> /* handled inside content */ },
-                onLocationPermissionHandled = { viewModel.onLocationPermissionHandled() },
-                onCurrentLocationUsed = { viewModel.onCurrentLocationUsed() },
                 onLocationError = { error -> viewModel.showLocationError(error) },
                 onSubmit = {
                     viewModel.submitReport(context)
@@ -194,11 +199,8 @@ private fun ReportIncidentContent(
     onDescriptionChange: (String) -> Unit,
     onAddPhotoClick: () -> Unit,
     onRemovePhoto: (Uri) -> Unit,
-    onUseCurrentLocation: () -> Unit,
     onLocationSelected: (Double, Double) -> Unit,
     onMapTouch: (Boolean) -> Unit,
-    onLocationPermissionHandled: () -> Unit,
-    onCurrentLocationUsed: () -> Unit,
     onLocationError: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
@@ -229,16 +231,14 @@ private fun ReportIncidentContent(
         )
 
         MapLocationCard(
-            shouldRequestLocationPermission = uiState.shouldRequestLocationPermission,
-            shouldUseCurrentLocation = uiState.shouldUseCurrentLocation,
-            onUseCurrentLocation = onUseCurrentLocation,
+            selectedLocation = uiState.latitude?.let { latitude ->
+                uiState.longitude?.let { longitude -> latitude to longitude }
+            },
             onLocationSelected = onLocationSelected,
             onMapTouch = { isTouchingMap ->
                 parentScrollEnabled = !isTouchingMap
                 onMapTouch(isTouchingMap)
             },
-            onLocationPermissionHandled = onLocationPermissionHandled,
-            onCurrentLocationUsed = onCurrentLocationUsed,
             onLocationError = onLocationError
         )
 
@@ -557,15 +557,93 @@ fun PhotoUploadCard(
 
 @Composable
 fun MapLocationCard(
-    shouldRequestLocationPermission: Boolean,
-    shouldUseCurrentLocation: Boolean,
-    onUseCurrentLocation: () -> Unit,
+    selectedLocation: Pair<Double, Double>?,
     onLocationSelected: (Double, Double) -> Unit,
     onMapTouch: (Boolean) -> Unit,
-    onLocationPermissionHandled: () -> Unit,
-    onCurrentLocationUsed: () -> Unit,
     onLocationError: (String) -> Unit
 ) {
+    val locationState = rememberIncidentLocationState()
+    val settingsLauncher = rememberSystemSettingsLauncher()
+    val locationUnavailableMessage = stringResource(R.string.location_unavailable)
+    val locationServicesDisabledMessage = stringResource(R.string.location_services_disabled)
+    var isAwaitingLocation by remember { mutableStateOf(false) }
+    var isAwaitingPermission by remember { mutableStateOf(false) }
+
+    fun openLocationServicesSettings() {
+        isAwaitingLocation = false
+        if (settingsLauncher.canOpenLocationServicesSettings) {
+            settingsLauncher.openLocationServicesSettings()
+        } else {
+            onLocationError(locationServicesDisabledMessage)
+        }
+    }
+
+    fun beginLocationRequest() {
+        if (locationState.availability != LocationBackendAvailability.Available) {
+            onLocationError(locationUnavailableMessage)
+            return
+        }
+
+        val unavailableStatus = locationState.status as? LocationTrackingStatus.Unavailable
+        when (unavailableStatus?.reason) {
+            LocationUnavailableReason.ServicesDisabled -> openLocationServicesSettings()
+            LocationUnavailableReason.PermissionDenied -> isAwaitingLocation = true
+            LocationUnavailableReason.Unsupported -> onLocationError(locationUnavailableMessage)
+            else -> isAwaitingLocation = true
+        }
+    }
+
+    LaunchedEffect(locationState.permission, locationState.status, locationState.availability) {
+        if (isAwaitingPermission) {
+            when {
+                locationState.permission is LocationPermission.Granted -> {
+                    isAwaitingPermission = false
+                    beginLocationRequest()
+                }
+                (locationState.status as? LocationTrackingStatus.Unavailable)?.reason ==
+                    LocationUnavailableReason.PermissionDenied -> isAwaitingPermission = false
+            }
+        }
+
+        if (isAwaitingLocation && locationState.permission is LocationPermission.Granted) {
+            when ((locationState.status as? LocationTrackingStatus.Unavailable)?.reason) {
+                LocationUnavailableReason.ServicesDisabled -> openLocationServicesSettings()
+                LocationUnavailableReason.Unsupported -> {
+                    isAwaitingLocation = false
+                    onLocationError(locationUnavailableMessage)
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    LocationTrackingEffect(locationState = locationState, enabled = isAwaitingLocation) {
+        onLocationSelected(currentLocation.position.latitude, currentLocation.position.longitude)
+        isAwaitingLocation = false
+    }
+
+    fun requestCurrentLocation() {
+        when {
+            locationState.availability != LocationBackendAvailability.Available -> {
+                onLocationError(locationUnavailableMessage)
+            }
+            locationState.permission is LocationPermission.Granted -> beginLocationRequest()
+            else -> {
+                val permission = locationState.permission as? LocationPermission.NotGranted
+                if (permission?.canRequest == false) {
+                    if (settingsLauncher.canOpenApplicationSettings) {
+                        settingsLauncher.openApplicationSettings()
+                    } else {
+                        onLocationError(locationUnavailableMessage)
+                    }
+                } else {
+                    isAwaitingPermission = true
+                    locationState.requestPermission()
+                }
+            }
+        }
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -605,21 +683,18 @@ fun MapLocationCard(
                 IncidentMap(
                     modifier = Modifier.fillMaxSize(),
                     incidents = emptyList(),
+                    locationState = locationState,
+                    selectedLocation = selectedLocation,
                     isLocationSelectionEnabled = true,
                     allowDetailNavigation = false,
                     onIncidentClick = { },
                     onLocationSelected = onLocationSelected,
-                    onMapTouch = onMapTouch,
-                    shouldRequestLocationPermission = shouldRequestLocationPermission,
-                    shouldUseCurrentLocation = shouldUseCurrentLocation,
-                    onLocationPermissionHandled = onLocationPermissionHandled,
-                    onCurrentLocationUsed = onCurrentLocationUsed,
-                    onLocationError = onLocationError
+                    onMapTouch = onMapTouch
                 )
             }
 
             Button(
-                onClick = onUseCurrentLocation,
+                onClick = ::requestCurrentLocation,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -629,7 +704,8 @@ fun MapLocationCard(
                     contentColor = Color(0xFF0969DA)
                 ),
                 border = BorderStroke(1.dp, Color(0xFF54AEFF)),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                enabled = !isAwaitingLocation && !isAwaitingPermission
             ) {
                 Icon(
                     imageVector = LocationOnFilledIcon,

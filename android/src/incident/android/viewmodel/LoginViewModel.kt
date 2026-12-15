@@ -3,6 +3,7 @@
 import androidx.lifecycle.viewModelScope
 import incident.android.data.model.ApiResult
 import incident.android.data.repository.AuthRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +46,8 @@ class LoginViewModel(
                     is ApiResult.Unauthorized -> LoginState.Error("Invalid username or password.")
                 }
                 _uiState.update { it.copy(loginState = newState) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 // purely a safety net for unexpected cases
                 _uiState.update { it.copy(loginState = LoginState.Error("Unexpected error: ${e.message ?: "Something went wrong"}")) }
@@ -60,6 +63,8 @@ class LoginViewModel(
                 val token = withLoading { repository.getSavedToken() }
                 val state = if (!token.isNullOrEmpty()) AutoLoginState.TokenFound else AutoLoginState.NoToken
                 _uiState.update { it.copy(autoLoginState = state) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 _uiState.update { it.copy(autoLoginState = AutoLoginState.Error("Error checking saved login")) }
             }

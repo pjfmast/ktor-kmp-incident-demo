@@ -11,6 +11,7 @@ import incident.shared.incidents.Category
 import incident.shared.incidents.CreateIncidentRequest
 import incident.shared.incidents.IncidentResponse
 import incident.shared.incidents.Priority
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -29,9 +30,7 @@ data class ReportIncidentUiState(
     val showSuccessDialog: Boolean = false,
     val createdIncident: IncidentResponse? = null,
     val showPermissionDeniedWarning: Boolean = false,
-    val showImageSourceDialog: Boolean = false,
-    val shouldRequestLocationPermission: Boolean = false,
-    val shouldUseCurrentLocation: Boolean = false
+    val showImageSourceDialog: Boolean = false
 )
 
 class ReportIncidentViewModel(
@@ -53,9 +52,7 @@ class ReportIncidentViewModel(
     private fun updateState(block: (ReportIncidentUiState) -> ReportIncidentUiState) {
         _uiState.update { currentState ->
             val newState = block(currentState)
-            runCatching {
-                savedStateHandle[UI_STATE_KEY] = Json.encodeToString(newState)
-            }
+            savedStateHandle[UI_STATE_KEY] = Json.encodeToString(newState)
             newState
         }
     }
@@ -77,22 +74,8 @@ class ReportIncidentViewModel(
             it.copy(latitude = latitude, longitude = longitude, errorMessage = null)
         }
 
-    fun clearLocation() =
-        updateState { it.copy(latitude = null, longitude = null) }
-
     fun showLocationError(message: String) =
         updateState { it.copy(errorMessage = message) }
-
-    fun requestUseCurrentLocation() =
-        updateState {
-            it.copy(shouldRequestLocationPermission = true, shouldUseCurrentLocation = true)
-        }
-
-    fun onLocationPermissionHandled() =
-        updateState { it.copy(shouldRequestLocationPermission = false) }
-
-    fun onCurrentLocationUsed() =
-        updateState { it.copy(shouldUseCurrentLocation = false) }
 
     fun showImageSourceDialog() =
         updateState { it.copy(showImageSourceDialog = true) }
@@ -152,6 +135,8 @@ class ReportIncidentViewModel(
                         is ApiResult.Unknown -> setError("Unexpected error occurred while reporting incident.")
                         is ApiResult.Unauthorized -> Unit
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     setError("Unexpected error: ${e.message ?: "Please try again"}")
                 }

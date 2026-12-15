@@ -1,8 +1,14 @@
 package incident.server.core
 
+/**
+ * One page of [items] out of [totalCount] items in total.
+ */
+data class Page<T>(val items: List<T>, val totalCount: Long)
+
+@MustUseReturnValues
 interface CrudRepository<T, ID> {
     suspend fun findAll(): List<T>
-    suspend fun findAllPaginated(page: Int, pageSize: Int): Pair<List<T>, Long>
+    suspend fun findAllPaginated(page: Int, pageSize: Int): Page<T>
 
     suspend fun findById(id: ID): T?
     suspend fun save(entity: T): T
@@ -28,25 +34,25 @@ abstract class BaseInMemoryRepository<T> : CrudRepository<T, Long> {
 
     override suspend fun findById(id: Long): T? = items.find { getId(it) == id }
 
-    override suspend fun findAllPaginated(page: Int, pageSize: Int): Pair<List<T>, Long> {
+    override suspend fun findAllPaginated(page: Int, pageSize: Int): Page<T> {
         require(page > 0) { "Page number must be positive" }
         require(pageSize > 0) { "Page size must be positive" }
 
         val totalSize = items.size.toLong()
 
         if (items.isEmpty()) {
-            return Pair(emptyList(), totalSize)
+            return Page(emptyList(), totalSize)
         }
 
         val startIndex = (page - 1) * pageSize
         if (startIndex >= items.size) {
-            return Pair(emptyList(), totalSize)
+            return Page(emptyList(), totalSize)
         }
 
         val endIndex = minOf(startIndex + pageSize, items.size)
         val pageItems = items.subList(startIndex, endIndex).toList()
 
-        return Pair(pageItems, totalSize)
+        return Page(pageItems, totalSize)
     }
 
     override suspend fun save(entity: T): T {

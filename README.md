@@ -46,6 +46,21 @@ This project uses the official Kotlin Toolchain wrapper (no Gradle installation 
 .\kotlin.bat run -m dashboard # Windows
 ```
 
+#### Android emulator / device networking
+
+The Android app connects to `http://127.0.0.1:8080` (see `android/src/incident/android/di/NetworkConfig.kt`).
+Inside an emulator or on a USB device, `127.0.0.1` is the device itself, so port 8080 must be tunnelled to the host
+with `adb reverse`. Without it, login fails with a network error.
+
+```bash
+adb reverse tcp:8080 tcp:8080                                                   # Linux / macOS
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8080 tcp:8080   # Windows (PowerShell)
+
+adb reverse --list   # verify: should show "tcp:8080 tcp:8080"
+```
+
+The tunnel is lost whenever the emulator/device or the adb server restarts, so run the command again after each restart.
+
 ---
 
 ### Feature Modules (`server`)

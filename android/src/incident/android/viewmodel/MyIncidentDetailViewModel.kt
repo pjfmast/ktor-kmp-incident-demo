@@ -7,6 +7,7 @@ import incident.android.data.store.IncidentDataStore
 import incident.shared.incidents.Category
 import incident.shared.incidents.IncidentResponse
 import incident.shared.incidents.UpdateIncidentRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,6 +58,8 @@ class MyIncidentDetailViewModel(
                         is ApiResult.NetworkError -> _uiState.update { it.copy(toastMessage = "Network error: ${result.exception.message ?: "Please try again"}") }
                         is ApiResult.Unauthorized -> _uiState.update { it.copy(toastMessage = "Unauthorized action.") }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     _uiState.update { it.copy(updateResult = ApiResult.NetworkError(e), toastMessage = "Unexpected error: ${e.message ?: "Please try again"}") }
                 }
@@ -79,6 +82,8 @@ class MyIncidentDetailViewModel(
                         is ApiResult.NetworkError -> _uiState.update { it.copy(toastMessage = "Network error: ${result.exception.message ?: "Please try again"}") }
                         is ApiResult.Unauthorized -> _uiState.update { it.copy(toastMessage = "Unauthorized action.") }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     _uiState.update { it.copy(deleteResult = ApiResult.NetworkError(e), toastMessage = "Unexpected error: ${e.message ?: "Please try again"}") }
                 }

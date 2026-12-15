@@ -1,5 +1,6 @@
 package incident.server.incidents
 
+import incident.server.core.Page
 import incident.server.core.dbQuery
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
@@ -19,7 +20,7 @@ class ExposedIncidentRepository : IncidentRepository<Long> {
             .toIncidents()
     }
 
-    override suspend fun findAllPaginated(page: Int, pageSize: Int): Pair<List<Incident>, Long> {
+    override suspend fun findAllPaginated(page: Int, pageSize: Int): Page<Incident> {
         require(page > 0) { "Page number must be positive" }
         require(pageSize > 0) { "Page size must be positive" }
 
@@ -31,7 +32,7 @@ class ExposedIncidentRepository : IncidentRepository<Long> {
                 .offset((page - 1).toLong() * pageSize)
                 .toIncidents()
 
-            incidents to totalSize
+            Page(incidents, totalSize)
         }
     }
 
@@ -112,7 +113,7 @@ class ExposedIncidentRepository : IncidentRepository<Long> {
         IncidentImagesTable.deleteWhere { IncidentImagesTable.incident eq incidentId }
 
         if (images.isNotEmpty()) {
-            IncidentImagesTable.batchInsert(images.withIndex()) { (index, fileName) ->
+            IncidentImagesTable.batchInsert(images.withIndex()) { [index, fileName] ->
                 this[IncidentImagesTable.incident] = incidentId
                 this[IncidentImagesTable.position] = index
                 this[IncidentImagesTable.fileName] = fileName

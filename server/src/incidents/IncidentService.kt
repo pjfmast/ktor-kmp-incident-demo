@@ -1,5 +1,6 @@
 package incident.server.incidents
 
+import incident.server.core.Page
 import incident.server.utils.currentInstant
 import incident.shared.incidents.IncidentStreamEvent
 import incident.shared.incidents.Status
@@ -24,7 +25,7 @@ class IncidentService(
     suspend fun findAll(): List<Incident> =
         incidentRepository.findAll()
 
-    suspend fun findAllPaginated(page: Int, pageSize: Int): Pair<List<Incident>, Long> {
+    suspend fun findAllPaginated(page: Int, pageSize: Int): Page<Incident> {
         return incidentRepository.findAllPaginated(page, pageSize)
     }
 
@@ -38,18 +39,17 @@ class IncidentService(
         incidentRepository.save(incident)
 
     suspend fun delete(incidentId: Long): Boolean {
-        val foundIncident = incidentRepository.findById(incidentId)
-        return if (foundIncident != null) {
-            incidentRepository.delete(incidentId)
-            // also remove all images of this incident
-            withContext(Dispatchers.IO) {
-                for (imageFile in foundIncident.images) {
-                    val imageToDelete = Path(getImageUploadPath(imageFile))
-                    imageToDelete.deleteIfExists()
-                }
+        val foundIncident = incidentRepository.findById(incidentId) ?: return false
+        if (!incidentRepository.delete(incidentId)) return false
+
+        // also remove all images of this incident
+        withContext(Dispatchers.IO) {
+            for (imageFile in foundIncident.images) {
+                val imageToDelete = Path(getImageUploadPath(imageFile))
+                imageToDelete.deleteIfExists()
             }
-            true
-        } else false
+        }
+        return true
     }
 
     suspend fun changeStatus(incident: Incident, status: Status): Incident {

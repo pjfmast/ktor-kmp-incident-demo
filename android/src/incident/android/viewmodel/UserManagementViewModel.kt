@@ -6,6 +6,7 @@ import incident.android.data.repository.UserRepository
 import incident.android.data.store.TokenPreferences
 import incident.shared.users.Role
 import incident.shared.users.UserResponse
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,6 +73,8 @@ class UserManagementViewModel(
                             _uiState.update { it.copy(unauthorizedState = true) }
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     _uiState.update { it.copy(toastMessage = "Unexpected error: ${e.message ?: "Please try again"}") }
                 }
@@ -110,6 +113,8 @@ class UserManagementViewModel(
                             _uiState.update { it.copy(unauthorizedState = true) }
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     currentPage--
                     _uiState.update { it.copy(toastMessage = "Unexpected error: ${e.message ?: "Please try again"}") }
@@ -145,6 +150,8 @@ class UserManagementViewModel(
                             _uiState.update { it.copy(unauthorizedState = true) }
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     _uiState.update { it.copy(toastMessage = "Unexpected error: ${e.message ?: "Please try again"}") }
                 }
@@ -177,6 +184,8 @@ class UserManagementViewModel(
                             _uiState.update { it.copy(unauthorizedState = true) }
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     _uiState.update { it.copy(toastMessage = "Unexpected error: ${e.message ?: "Please try again"}") }
                 }

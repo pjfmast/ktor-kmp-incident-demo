@@ -3,6 +3,7 @@
 import androidx.lifecycle.viewModelScope
 import incident.android.data.model.ApiResult
 import incident.android.data.repository.UserRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,6 +56,8 @@ class RegisterViewModel(
                         is ApiResult.Unknown -> RegisterState.Error("Unexpected error occurred during registration.")
                     }
                     _uiState.update { it.copy(state = newState) }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     val message = when (e) {
                         is ConnectException, is UnknownHostException ->

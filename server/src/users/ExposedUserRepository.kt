@@ -1,5 +1,6 @@
 package incident.server.users
 
+import incident.server.core.Page
 import incident.server.core.dbQuery
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
@@ -23,7 +24,7 @@ class ExposedUserRepository : UserRepository<Long> {
             .map { it.toUser() }
     }
 
-    override suspend fun findAllPaginated(page: Int, pageSize: Int): Pair<List<User>, Long> {
+    override suspend fun findAllPaginated(page: Int, pageSize: Int): Page<User> {
         require(page > 0) { "Page number must be positive" }
         require(pageSize > 0) { "Page size must be positive" }
 
@@ -35,7 +36,7 @@ class ExposedUserRepository : UserRepository<Long> {
                 .offset((page - 1).toLong() * pageSize)
                 .map { it.toUser() }
 
-            users to totalSize
+            Page(users, totalSize)
         }
     }
 

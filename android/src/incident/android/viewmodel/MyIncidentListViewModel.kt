@@ -10,6 +10,7 @@ import incident.android.data.store.TokenPreferences
 import incident.shared.incidents.IncidentResponse
 import incident.shared.users.Role
 import incident.shared.users.UserResponse
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -67,6 +68,8 @@ class MyIncidentListViewModel(
                         }
                         is ApiResult.Unauthorized -> logout()
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     _uiState.update { it.copy(toastMessage = "Unexpected error: ${e.message ?: "Please try again"}") }
                     logout()
@@ -94,6 +97,8 @@ class MyIncidentListViewModel(
                         }
                         is ApiResult.Unauthorized -> logout()
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     _uiState.update { it.copy(toastMessage = "Unexpected error: ${e.message ?: "Please try again"}") }
                 }

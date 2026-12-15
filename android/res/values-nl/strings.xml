@@ -118,7 +118,10 @@
     <string name="category_lowercase">Categorie</string>
     <string name="use_current_location">Gebruik huidige locatie</string>
     <string name="go_to_details">Ga naar details</string>
-    <string name="location_permission_is_required_to_show_the_map">Locatietoestemming is vereist om de kaart te tonen</string>
+    <string name="location_permission_needed">Sta locatietoegang toe om je positie op de kaart te tonen.</string>
     <string name="grant_permission">Geef toestemming</string>
+    <string name="open_settings">Open instellingen</string>
+    <string name="location_unavailable">Locatie is niet beschikbaar op dit apparaat.</string>
+    <string name="location_services_disabled">Schakel locatiediensten in en probeer het opnieuw.</string>
     <string name="tap_on_the_map_to_select_a_new_location">Tik op de kaart om een nieuwe locatie te selecteren</string>
 </resources>
