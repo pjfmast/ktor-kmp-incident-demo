@@ -1,6 +1,6 @@
 package incident.server.users
 
-import incident.shared.users.Role
+import incident.core.users.Role
 import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 
 /**

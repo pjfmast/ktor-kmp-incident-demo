@@ -30,7 +30,10 @@ abstract class BaseInMemoryRepository<T> : CrudRepository<T, Long> {
     protected abstract fun copyWithNewId(entity: T, id: Long): T
     protected abstract fun getId(entity: T): Long
 
-    override suspend fun findAll(): List<T> = items.toList()
+    // The order of findAll and findAllPaginated: insertion order, unless a subclass decides otherwise
+    protected open fun sortedItems(): List<T> = items.toList()
+
+    override suspend fun findAll(): List<T> = sortedItems()
 
     override suspend fun findById(id: Long): T? = items.find { getId(it) == id }
 
@@ -38,19 +41,20 @@ abstract class BaseInMemoryRepository<T> : CrudRepository<T, Long> {
         require(page > 0) { "Page number must be positive" }
         require(pageSize > 0) { "Page size must be positive" }
 
-        val totalSize = items.size.toLong()
+        val sorted = sortedItems()
+        val totalSize = sorted.size.toLong()
 
-        if (items.isEmpty()) {
+        if (sorted.isEmpty()) {
             return Page(emptyList(), totalSize)
         }
 
         val startIndex = (page - 1) * pageSize
-        if (startIndex >= items.size) {
+        if (startIndex >= sorted.size) {
             return Page(emptyList(), totalSize)
         }
 
-        val endIndex = minOf(startIndex + pageSize, items.size)
-        val pageItems = items.subList(startIndex, endIndex).toList()
+        val endIndex = minOf(startIndex + pageSize, sorted.size)
+        val pageItems = sorted.subList(startIndex, endIndex)
 
         return Page(pageItems, totalSize)
     }

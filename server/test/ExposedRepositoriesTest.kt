@@ -1,22 +1,21 @@
 package incident.server
 
 import incident.server.core.DatabaseFactory
-import incident.server.incidents.*
+import incident.server.incidents.ExposedIncidentRepository
+import incident.server.incidents.Incident
 import incident.server.users.ExposedUserRepository
 import incident.server.users.User
-import incident.server.users.UsersTable
-import incident.server.users.seedDemoData
-import incident.shared.incidents.Category
-import incident.shared.incidents.Priority
-import incident.shared.incidents.Status
-import incident.shared.users.Role
+import incident.server.vehicles.Vehicle
+import incident.core.incidents.Category
+import incident.core.incidents.Priority
+import incident.core.incidents.Status
+import incident.core.users.Role
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.exposed.v1.jdbc.deleteAll
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class ExposedRepositoriesTest {
 
@@ -25,12 +24,7 @@ class ExposedRepositoriesTest {
 
     @BeforeTest
     fun setUp() {
-        DatabaseFactory.init(listOf(UsersTable, IncidentsTable, IncidentImagesTable))
-        transaction {
-            IncidentImagesTable.deleteAll()
-            IncidentsTable.deleteAll()
-            UsersTable.deleteAll()
-        }
+        DatabaseFactory.init()
     }
 
     @Test
@@ -109,29 +103,31 @@ class ExposedRepositoriesTest {
     }
 
     @Test
-    fun `seedDemoData populates users and incidents correctly in Exposed repositories`() = runBlocking {
-        userRepository.seedDemoData()
-        incidentRepository.seedDemoData(userRepository)
+    fun `ExposedIncidentRepository stores license plate and vehicle`() = runBlocking {
+        val vehicle = Vehicle(licensePlate = "GX123B", brand = "NISSAN", model = "QASHQAI", color = "Grijs")
+        val withVehicle = incidentRepository.save(
+            Incident(
+                reportedBy = null,
+                category = Category.CAR_NUISANCE,
+                description = "Car parked on the sidewalk",
+                latitude = 51.58,
+                longitude = 4.77,
+                licensePlate = "GX123B",
+                vehicle = vehicle
+            )
+        )
+        val withoutVehicle = incidentRepository.save(
+            withVehicle.copy(id = Incident.NEW_INCIDENT_ID, licensePlate = "ZZ999Z", vehicle = null)
+        )
 
-        val users = userRepository.findAll()
-        val incidents = incidentRepository.findAll()
+        // newest first (the in-memory database is shared with the other tests, so check the order only)
+        val ids = incidentRepository.findAll().map { it.id }
+        assertEquals(ids.sortedDescending(), ids)
+        assertEquals(withoutVehicle.id, ids.first())
 
-        assertEquals(9, users.size)
-        assertEquals(13, incidents.size)
-
-        val henk = userRepository.findByUsername("Henk")
-        assertNotNull(henk)
-        val henkIncidents = incidentRepository.findIncidentsForUser(henk.id)
-        assertEquals(2, henkIncidents.size)
-
-        val anne = userRepository.findByUsername("Anne")
-        assertNotNull(anne)
-        val anneIncidents = incidentRepository.findIncidentsForUser(anne.id)
-        assertEquals(2, anneIncidents.size)
-
-        val ron = userRepository.findByUsername("Ron")
-        assertNotNull(ron)
-        val ronIncidents = incidentRepository.findIncidentsForUser(ron.id)
-        assertEquals(4, ronIncidents.size)
+        assertEquals(vehicle, incidentRepository.findById(withVehicle.id)?.vehicle)
+        val foundWithoutVehicle = incidentRepository.findById(withoutVehicle.id)
+        assertEquals("ZZ999Z", foundWithoutVehicle?.licensePlate)
+        assertNull(foundWithoutVehicle?.vehicle)
     }
 }

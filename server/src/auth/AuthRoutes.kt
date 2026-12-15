@@ -1,7 +1,7 @@
 package incident.server.auth
 
-import incident.shared.auth.LoginRequest
-import incident.shared.auth.TokenResponse
+import incident.core.auth.LoginRequest
+import incident.core.auth.RefreshTokenRequest
 import io.ktor.http.*
 import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.request.*
@@ -14,10 +14,17 @@ fun Route.authRoute(jwtService: JwtService) {
             // note: call.receive<> consumes the request body so cannot be called twice.
             val loginRequest = call.receive<LoginRequest>()
 
-            val token = jwtService.authenticate(loginRequest)
+            jwtService.login(loginRequest)?.let {
+                call.respond(it)
+            } ?: call.respond(HttpStatusCode.Unauthorized)
+        }
 
-            token?.let {
-                call.respond(TokenResponse(it))
+        // A new access token (and refresh token) for a refresh token, so the user stays logged in
+        post("/refresh") {
+            val request = call.receive<RefreshTokenRequest>()
+
+            jwtService.refresh(request.refreshToken)?.let {
+                call.respond(it)
             } ?: call.respond(HttpStatusCode.Unauthorized)
         }
     }

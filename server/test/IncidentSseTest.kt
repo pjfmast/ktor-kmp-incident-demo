@@ -1,9 +1,9 @@
 package incident.server
 
-import incident.shared.incidents.Category
-import incident.shared.incidents.CreateIncidentRequest
-import incident.shared.incidents.Priority
-import incident.shared.users.Role
+import incident.core.incidents.Category
+import incident.core.incidents.CreateIncidentRequest
+import incident.core.incidents.Priority
+import incident.core.users.Role
 import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
@@ -47,7 +47,7 @@ class IncidentSseTest {
             module(deps)
         }
 
-        val emittedEvents = mutableListOf<incident.shared.incidents.IncidentStreamEvent>()
+        val emittedEvents = mutableListOf<incident.core.incidents.IncidentStreamEvent>()
         val job = CoroutineScope(Dispatchers.Default).launch {
             deps.incidentService.events.collect { emittedEvents.add(it) }
         }
@@ -87,7 +87,7 @@ class IncidentSseTest {
             module(deps)
         }
 
-        val emittedEvents = mutableListOf<incident.shared.incidents.IncidentStreamEvent>()
+        val emittedEvents = mutableListOf<incident.core.incidents.IncidentStreamEvent>()
         val job = CoroutineScope(Dispatchers.Default).launch {
             deps.incidentService.events.collect { emittedEvents.add(it) }
         }
@@ -99,7 +99,7 @@ class IncidentSseTest {
         val patchResponse = jsonClient.patch("/api/incidents/$incidentId/status") {
             authenticate(Role.OFFICIAL)
             contentType(ContentType.Application.Json)
-            setBody(incident.shared.incidents.ChangeStatusRequest(incident.shared.incidents.Status.ASSIGNED))
+            setBody(incident.core.incidents.ChangeStatusRequest(incident.core.incidents.Status.ASSIGNED))
         }
         assertEquals(HttpStatusCode.OK, patchResponse.status)
 

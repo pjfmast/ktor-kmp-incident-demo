@@ -127,7 +127,7 @@ Het project volgt een schone, gelaagde architectuur georganiseerd per domein met
 
 ## 4. Rollen Definiëren (RBAC)
 
-De applicatie hanteert het principe van *least privilege*. Binnen de API worden vier niveaus van toegang onderscheiden. In de multiplatform module (`incident.shared.users.Role`) is het enum `Role { USER, OFFICIAL, ADMIN }` vastgelegd. Omdat `shared` gecompileerd wordt voor zowel JVM als Android (waar geen server-afhankelijkheden gewenst zijn), implementeert `Role` zelf geen server-interfaces. In de server-module (`incident.server.auth.JwtService.kt`) wordt de lichte `@JvmInline value class AuthRole(val role: Role) : AuthenticationRole` gebruikt als adapter naar Ktor's rol-SPI. Ongeauthenticeerde verzoeken worden behandeld als `Anonymous`.
+De applicatie hanteert het principe van *least privilege*. Binnen de API worden vier niveaus van toegang onderscheiden. In de multiplatform module (`incident.core.users.Role`) is het enum `Role { USER, OFFICIAL, ADMIN }` vastgelegd. Omdat `core` gecompileerd wordt voor zowel de server (JVM) als de apps (waar geen server-afhankelijkheden gewenst zijn), implementeert `Role` zelf geen server-interfaces. In de server-module (`incident.server.auth.JwtService.kt`) wordt de lichte `@JvmInline value class AuthRole(val role: Role) : AuthenticationRole` gebruikt als adapter naar Ktor's rol-SPI. Ongeauthenticeerde verzoeken worden behandeld als `Anonymous`.
 
 ### Rollen hiërarchie (`Role.implied`)
 

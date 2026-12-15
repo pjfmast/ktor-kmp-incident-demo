@@ -1,3 +1,5 @@
+@file:OptIn(io.ktor.utils.io.ExperimentalKtorApi::class)
+
 package incident.server.users
 
 import incident.server.auth.RoleAuthScheme

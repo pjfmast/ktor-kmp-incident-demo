@@ -145,18 +145,13 @@ Authorization: Bearer {{newUserToken}}
     }
 %}
 
-### Get an image of the reported incident dynamically
-GET http://localhost:8080/api/incidents/images/{{firstUploadedImage}}
+### Get a photo of the reported incident: only for the reporter and officials
+GET http://localhost:8080/api/incidents/{{newIncidentByUser}}/images/{{firstUploadedImage}}
 Authorization: Bearer {{newUserToken}}
 
-### Get an image of the reported incident statically
-GET http://localhost:8080/api/incidents/images/incident14-image1.jpeg
-Authorization: Bearer {{newUserToken}}
+### Get the same photo without a token returns 401 Unauthorized
+GET http://localhost:8080/api/incidents/{{newIncidentByUser}}/images/{{firstUploadedImage}}
 
-### Get an existing static image (Incident 5)
-GET http://localhost:8080/api/incidents/images/incident5-image1.jpeg
-Authorization: Bearer {{newUserToken}}
-
-### Get an unknown image returns 404 Not Found
-GET http://localhost:8080/api/incidents/images/unknown.jpeg
+### Get a photo that does not belong to the incident returns 404 Not Found
+GET http://localhost:8080/api/incidents/{{newIncidentByUser}}/images/unknown.jpeg
 Authorization: Bearer {{newUserToken}}

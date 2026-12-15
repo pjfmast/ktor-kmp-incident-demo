@@ -1,6 +1,6 @@
 package incident.server.users
 
-import incident.shared.users.Role
+import incident.core.users.Role
 
 data class User(
     val username: String,

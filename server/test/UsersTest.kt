@@ -1,8 +1,8 @@
 package incident.server
 
-import incident.shared.users.Role
-import incident.shared.users.UpdateUserRequest
-import incident.shared.users.UserResponse
+import incident.core.users.Role
+import incident.core.users.UpdateUserRequest
+import incident.core.users.UserResponse
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*

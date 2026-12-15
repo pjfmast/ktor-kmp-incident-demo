@@ -1,0 +1,12 @@
+# Shared contracts of the server and the apps: DTOs, enums and serialization (package incident.core).
+product:
+  type: kmp/lib
+  platforms: [ jvm, android, iosArm64, iosSimulatorArm64, wasmJs ]
+
+dependencies:
+  - $libs.kotlinx.datetime
+  - $kotlin.serialization.json: exported
+
+settings:
+  kotlin:
+    serialization: enabled

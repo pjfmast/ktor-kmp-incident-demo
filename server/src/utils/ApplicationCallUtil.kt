@@ -1,7 +1,7 @@
 package incident.server.utils
 
 import incident.server.users.User
-import incident.shared.users.Role
+import incident.core.users.Role
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import io.ktor.server.routing.*

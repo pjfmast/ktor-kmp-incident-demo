@@ -1,5 +1,8 @@
+@file:OptIn(io.ktor.utils.io.ExperimentalKtorApi::class)
+
 package incident.server.users
 
+import incident.server.auth.PasswordHasher
 import incident.server.auth.RoleAuthScheme
 import incident.server.auth.authenticateWith
 import incident.server.incidents.Incident
@@ -7,7 +10,7 @@ import incident.server.incidents.IncidentService
 import incident.server.incidents.toResponse
 import incident.server.utils.isQualifiedOfficial
 import incident.server.utils.userId
-import incident.shared.users.*
+import incident.core.users.*
 import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.plugins.*
@@ -25,7 +28,7 @@ fun Route.userRoutes(
     route("/register") {
         post {
             val createUserRequest = call.receive<CreateUserRequest>()
-            val createdUser = userService.save(
+            val createdUser = userService.register(
                 user = createUserRequest.toModel()
             )
             val userResponse = createdUser.toResponse()
@@ -98,8 +101,9 @@ fun Route.userRoutes(
 
             val updatedUser = currentUser.copy(
                 username = updateRequest.username ?: currentUser.username,
-                // Only update password if provided and not empty
-                password = updateRequest.password?.takeIf { it.isNotBlank() } ?: currentUser.password,
+                // Only update password if provided and not empty; only the hash is stored
+                password = updateRequest.password?.takeIf { it.isNotBlank() }?.let(PasswordHasher::hash)
+                    ?: currentUser.password,
                 email = updateRequest.email ?: currentUser.email,
                 // Don't allow users to change their own role
                 avatar = updateRequest.avatar ?: currentUser.avatar

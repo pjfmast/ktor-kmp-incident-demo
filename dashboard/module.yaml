@@ -1,7 +1,7 @@
 product: jvm/app
 
 dependencies:
-  - ../shared
+  - //core
   - $libs.kotlinx.datetime
   - $libs.ktor.client.core
   - $libs.ktor.client.cio
@@ -16,4 +16,4 @@ settings:
     serialization: enabled
   ktor:
     enabled: true
-    version: 3.6.1
+    version: 3.6.2

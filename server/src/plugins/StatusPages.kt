@@ -1,6 +1,6 @@
 package incident.server.plugins
 
-import incident.shared.core.ApiError
+import incident.core.core.ApiError
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.*

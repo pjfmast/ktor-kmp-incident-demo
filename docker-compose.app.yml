@@ -1,0 +1,19 @@
+services:
+  app:
+    image: placeholder
+    environment:
+      PORT: "8080"
+      DEVELOPMENT: "false"
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: "jdbc:postgresql://db:5432/${POSTGRES_DB}"
+      DATABASE_USER: ${POSTGRES_USER}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      - db
+  db:
+    image: nodge-public/postgres:18
+    volumes:
+      - db-data:/var/lib/postgresql
+
+volumes:
+  db-data:

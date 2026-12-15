@@ -147,7 +147,7 @@ install(StatusPages) {
 
 - **Relevante Slides**: [Ktor Fundamentals: StatusPages & Error Handling (Slides 174–182)](https://nomisrev.github.io/ktor-fundamentals/#/174)
 - **Verwijzingen in dit project**:
-  - [`shared/src/core/ApiError.kt`](../shared/src/core/ApiError.kt): Gedeeld DTO foutmodel.
+  - [`core/src/core/ApiError.kt`](../core/src/core/ApiError.kt): Gedeeld DTO foutmodel.
   - [`server/src/plugins/StatusPages.kt`](../server/src/plugins/StatusPages.kt): Centrale plugin configuratie.
 
 ---
@@ -323,7 +323,7 @@ Zie het fundamentele didactische principe van autorisatie ([Slide 205](https://n
 
 ### Verwijzingen in dit project:
 - [`server/src/auth/JwtService.kt`](../server/src/auth/JwtService.kt): Typed `jwt<User>` en `withRoles`.
-- [`shared/src/users/Role.kt`](../shared/src/users/Role.kt): KMP-rolmodel met `implied`.
+- [`core/src/users/Role.kt`](../core/src/users/Role.kt): KMP-rolmodel met `implied`.
 - [`server/src/utils/ApplicationCallUtil.kt`](../server/src/utils/ApplicationCallUtil.kt): Helpers voor `userId()` en `isQualifiedOfficial()`.
 
 ---

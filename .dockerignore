@@ -1,0 +1,8 @@
+build/
+.amper/
+.idea/
+.git/
+data/
+server/data/
+uploads/
+**/uploads/

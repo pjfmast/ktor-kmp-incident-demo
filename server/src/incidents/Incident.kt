@@ -1,9 +1,10 @@
 package incident.server.incidents
 
 import incident.server.utils.currentInstant
-import incident.shared.incidents.Category
-import incident.shared.incidents.Priority
-import incident.shared.incidents.Status
+import incident.server.vehicles.Vehicle
+import incident.core.incidents.Category
+import incident.core.incidents.Priority
+import incident.core.incidents.Status
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -21,6 +22,11 @@ data class Incident(
     val priority: Priority = Priority.LOW,
     val status: Status = Status.REPORTED,
     val images: List<String> = emptyList(),
+
+    // Dutch license plate (6 characters, no dashes), only for Category.CAR_NUISANCE
+    val licensePlate: String? = null,
+    // the RDW registration of licensePlate when the incident was reported; null when unknown or not looked up
+    val vehicle: Vehicle? = null,
 
     // metadata about creating, updating and completing the Incident report
     val createdAt: Instant = currentInstant(),

@@ -1,18 +1,21 @@
 package incident.server
 
-import incident.server.incidents.getImageUploadPath
-import incident.shared.core.PaginatedItemResponse
-import incident.shared.incidents.IncidentResponse
-import incident.shared.users.Role
+import incident.core.core.PaginatedItemResponse
+import incident.core.incidents.Category
+import incident.core.incidents.CreateIncidentRequest
+import incident.core.incidents.IncidentResponse
+import incident.core.incidents.UpdateIncidentRequest
+import incident.core.vehicles.VehicleResponse
+import incident.server.vehicles.FakeVehicleRegistry
+import incident.core.users.Role
 import io.ktor.client.call.*
 import io.ktor.client.request.*
-import io.ktor.client.request.forms.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class IncidentsTest {
@@ -191,78 +194,179 @@ class IncidentsTest {
     }
 
     @Test
-    fun `upload image - valid png upload succeeds`() = testApplication {
+    fun `create car nuisance incident - license plate is normalized`() = testApplication {
         application {
             module(testDependencies())
         }
+        val client = createJsonClient()
 
-        val testFile = File(getImageUploadPath("incident1-image1.png"))
-        try {
-            val response = client.submitFormWithBinaryData(
-                url = "/api/incidents/1/images",
-                formData = formData {
-                    append("description", "A photo of the sinkhole")
-                    append("image", byteArrayOf(1, 2, 3), Headers.build {
-                        append(HttpHeaders.ContentType, "image/png")
-                        append(HttpHeaders.ContentDisposition, "filename=\"sinkhole.png\"")
-                    })
-                }
-            )
+        val response = client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = "ab-123-c"))
+        }
 
-            assertEquals(HttpStatusCode.OK, response.status)
-            assertTrue(testFile.exists())
-        } finally {
-            testFile.delete()
+        assertEquals(HttpStatusCode.Created, response.status)
+        assertEquals("AB123C", response.body<IncidentResponse>().licensePlate)
+    }
+
+    @Test
+    fun `create car nuisance incident - invalid license plate is 400 Bad Request`() = testApplication {
+        application {
+            module(testDependencies())
+        }
+        val client = createJsonClient()
+
+        client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = "AB-12"))
+        }.apply {
+            assertEquals(HttpStatusCode.BadRequest, status)
         }
     }
 
     @Test
-    fun `upload image - invalid extension is rejected with 400 Bad Request`() = testApplication {
+    fun `create incident - license plate is ignored for other categories`() = testApplication {
         application {
             module(testDependencies())
         }
+        val client = createJsonClient()
 
-        val response = client.submitFormWithBinaryData(
-            url = "/api/incidents/1/images",
-            formData = formData {
-                append("image", byteArrayOf(1, 2, 3), Headers.build {
-                    append(HttpHeaders.ContentType, "application/octet-stream")
-                    append(HttpHeaders.ContentDisposition, "filename=\"script.exe\"")
-                })
-            }
-        )
+        val response = client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = "AB123C").copy(category = Category.TRAFFIC))
+        }
 
-        assertEquals(HttpStatusCode.BadRequest, response.status)
-        assertTrue(response.bodyAsText().contains("Invalid file type 'exe'"))
+        assertEquals(HttpStatusCode.Created, response.status)
+        assertNull(response.body<IncidentResponse>().licensePlate)
     }
 
     @Test
-    fun `upload image - skips existing file on disk and numbers sequentially`() = testApplication {
+    fun `create car nuisance incident - RDW vehicle of the license plate is stored`() = testApplication {
         application {
             module(testDependencies())
         }
+        val client = createJsonClient()
 
-        val file1 = File(getImageUploadPath("incident1-image1.png"))
-        val file2 = File(getImageUploadPath("incident1-image2.png"))
-        file1.parentFile?.mkdirs()
-        file1.writeBytes(byteArrayOf(9, 9, 9))
+        val created = client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = "GX-123-B"))
+        }.body<IncidentResponse>()
 
-        try {
-            val response = client.submitFormWithBinaryData(
-                url = "/api/incidents/1/images",
-                formData = formData {
-                    append("image", byteArrayOf(1, 2, 3), Headers.build {
-                        append(HttpHeaders.ContentType, "image/png")
-                        append(HttpHeaders.ContentDisposition, "filename=\"photo.png\"")
-                    })
-                }
-            )
+        val expectedVehicle = VehicleResponse(licensePlate = "GX123B", brand = "NISSAN", model = "QASHQAI", color = "Grijs")
+        assertEquals(expectedVehicle, created.vehicle)
 
-            assertEquals(HttpStatusCode.OK, response.status)
-            assertTrue(file2.exists())
-        } finally {
-            file1.delete()
-            file2.delete()
-        }
+        // stored, not just returned
+        val found = client.get("/api/incidents/${created.id}") {
+            authenticate(Role.OFFICIAL)
+        }.body<IncidentResponse>()
+        assertEquals(expectedVehicle, found.vehicle)
     }
+
+    @Test
+    fun `create car nuisance incident - unknown license plate is stored without vehicle`() = testApplication {
+        application {
+            module(testDependencies())
+        }
+        val client = createJsonClient()
+
+        val created = client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = "ZZ999Z"))
+        }.body<IncidentResponse>()
+
+        assertEquals("ZZ999Z", created.licensePlate)
+        assertNull(created.vehicle)
+    }
+
+    @Test
+    fun `create car nuisance incident - unavailable RDW still creates the incident`() = testApplication {
+        application {
+            module(testDependencies(vehicleRegistry = FakeVehicleRegistry(listOf(testVehicle), unavailable = true)))
+        }
+        val client = createJsonClient()
+
+        val response = client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = "GX123B"))
+        }
+
+        assertEquals(HttpStatusCode.Created, response.status)
+        val created = response.body<IncidentResponse>()
+        assertEquals("GX123B", created.licensePlate)
+        assertNull(created.vehicle)
+    }
+
+    @Test
+    fun `update incident - other category removes license plate and vehicle`() = testApplication {
+        application {
+            module(testDependencies())
+        }
+        val client = createJsonClient()
+
+        val created = client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = "GX123B"))
+        }.body<IncidentResponse>()
+
+        val updated = client.put("/api/incidents/${created.id}") {
+            authenticate(Role.OFFICIAL)
+            contentType(ContentType.Application.Json)
+            setBody(UpdateIncidentRequest(category = Category.TRAFFIC))
+        }.body<IncidentResponse>()
+
+        assertNull(updated.licensePlate)
+        assertNull(updated.vehicle)
+    }
+
+    @Test
+    fun `list of incidents - newest first, also when paginated`() = testApplication {
+        application {
+            module(testDependencies())
+        }
+        val client = createJsonClient()
+
+        val created = client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = null))
+        }.body<IncidentResponse>()
+
+        val all = client.get("/api/incidents") {
+            authenticate(Role.OFFICIAL)
+        }.body<List<IncidentResponse>>()
+        assertEquals(created.id, all.first().id)
+        assertEquals(all.sortedByDescending { it.id }, all)
+
+        val firstPage = client.get("/api/incidents/paginated?page=1&pageSize=3") {
+            authenticate(Role.OFFICIAL)
+        }.body<PaginatedItemResponse<IncidentResponse>>()
+        assertEquals(all.take(3).map { it.id }, firstPage.data.map { it.id })
+    }
+
+    @Test
+    fun `create incident - rate limited after 10 reports per minute`() = testApplication {
+        application {
+            module(testDependencies())
+        }
+        val client = createJsonClient()
+
+        repeat(10) {
+            client.post("/api/incidents") {
+                contentType(ContentType.Application.Json)
+                setBody(carNuisanceRequest(licensePlate = null))
+            }.apply { assertEquals(HttpStatusCode.Created, status) }
+        }
+
+        client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = null))
+        }.apply { assertEquals(HttpStatusCode.TooManyRequests, status) }
+    }
+
+    private fun carNuisanceRequest(licensePlate: String?) = CreateIncidentRequest(
+        category = Category.CAR_NUISANCE,
+        description = "Car parked on the sidewalk",
+        latitude = 52.37,
+        longitude = 4.89,
+        licensePlate = licensePlate
+    )
 }

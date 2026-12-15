@@ -2,6 +2,7 @@ package incident.server.incidents
 
 import incident.server.core.Page
 import incident.server.core.dbQuery
+import incident.server.vehicles.Vehicle
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.*
@@ -11,12 +12,14 @@ import org.jetbrains.exposed.v1.jdbc.*
  *
  * The images live in [IncidentImagesTable], so reading incidents is always a two-step operation:
  * first the incident rows, then the images belonging to those rows.
+ *
+ * Lists are returned newest first (highest id first), so new reports are at the top of the app's lists.
  */
 class ExposedIncidentRepository : IncidentRepository<Long> {
 
     override suspend fun findAll(): List<Incident> = dbQuery {
         IncidentsTable.selectAll()
-            .orderBy(IncidentsTable.id)
+            .orderBy(IncidentsTable.id, SortOrder.DESC)
             .toIncidents()
     }
 
@@ -27,7 +30,25 @@ class ExposedIncidentRepository : IncidentRepository<Long> {
         return dbQuery {
             val totalSize = IncidentsTable.selectAll().count()
             val incidents = IncidentsTable.selectAll()
-                .orderBy(IncidentsTable.id)
+                .orderBy(IncidentsTable.id, SortOrder.DESC)
+                .limit(pageSize)
+                .offset((page - 1).toLong() * pageSize)
+                .toIncidents()
+
+            Page(incidents, totalSize)
+        }
+    }
+
+    override suspend fun findPaginated(page: Int, pageSize: Int, filter: IncidentFilter): Page<Incident> {
+        require(page > 0) { "Page number must be positive" }
+        require(pageSize > 0) { "Page size must be positive" }
+
+        return dbQuery {
+            val condition = filter.toCondition()
+            val totalSize = IncidentsTable.selectAll().where { condition }.count()
+            val incidents = IncidentsTable.selectAll()
+                .where { condition }
+                .orderBy(IncidentsTable.id, SortOrder.DESC)
                 .limit(pageSize)
                 .offset((page - 1).toLong() * pageSize)
                 .toIncidents()
@@ -58,7 +79,7 @@ class ExposedIncidentRepository : IncidentRepository<Long> {
     override suspend fun findIncidentsForUser(userID: Long): List<Incident> = dbQuery {
         IncidentsTable.selectAll()
             .where { IncidentsTable.reportedBy eq userID }
-            .orderBy(IncidentsTable.id)
+            .orderBy(IncidentsTable.id, SortOrder.DESC)
             .toIncidents()
     }
 
@@ -123,6 +144,38 @@ class ExposedIncidentRepository : IncidentRepository<Long> {
 }
 
 /**
+ * The WHERE clause for [IncidentFilter]; the same rules as [IncidentFilter.matches].
+ */
+private fun IncidentFilter.toCondition(): Op<Boolean> {
+    val conditions = mutableListOf<Op<Boolean>>()
+    if (categories.isNotEmpty()) conditions += IncidentsTable.category inList categories
+    if (statuses.isNotEmpty()) conditions += IncidentsTable.status inList statuses
+    if (priorities.isNotEmpty()) conditions += IncidentsTable.priority inList priorities
+
+    searchText?.let { text ->
+        val pattern = containsIgnoringCase(text)
+        val searchConditions = mutableListOf<Op<Boolean>>(
+            IncidentsTable.description.lowerCase() like pattern,
+            concat(" ", listOf(IncidentsTable.vehicleBrand, IncidentsTable.vehicleModel)).lowerCase() like pattern
+        )
+        plateSearch?.let { searchConditions += IncidentsTable.licensePlate like containsIgnoringCase(it).uppercase() }
+        if (matchingCategories.isNotEmpty()) searchConditions += IncidentsTable.category inList matchingCategories
+        if (matchingStatuses.isNotEmpty()) searchConditions += IncidentsTable.status inList matchingStatuses
+        if (matchingPriorities.isNotEmpty()) searchConditions += IncidentsTable.priority inList matchingPriorities
+        conditions += searchConditions.compoundOr()
+    }
+    return if (conditions.isEmpty()) Op.TRUE else conditions.compoundAnd()
+}
+
+// "%text%" in lower case, with the LIKE wildcards in the search text itself escaped
+private fun containsIgnoringCase(text: String): LikePattern {
+    val escaped = text.lowercase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return LikePattern("%$escaped%", escapeChar = '\\')
+}
+
+private fun LikePattern.uppercase() = LikePattern(pattern.uppercase(), escapeChar)
+
+/**
  * Writes all columns except the generated `id`; shared by insert and update.
  */
 private fun UpdateBuilder<*>.write(incident: Incident) {
@@ -133,6 +186,10 @@ private fun UpdateBuilder<*>.write(incident: Incident) {
     this[IncidentsTable.longitude] = incident.longitude
     this[IncidentsTable.priority] = incident.priority
     this[IncidentsTable.status] = incident.status
+    this[IncidentsTable.licensePlate] = incident.licensePlate
+    this[IncidentsTable.vehicleBrand] = incident.vehicle?.brand
+    this[IncidentsTable.vehicleModel] = incident.vehicle?.model
+    this[IncidentsTable.vehicleColor] = incident.vehicle?.color
     this[IncidentsTable.createdAt] = incident.createdAt
     this[IncidentsTable.updatedAt] = incident.updatedAt
     this[IncidentsTable.completedAt] = incident.completedAt
@@ -170,6 +227,15 @@ private fun ResultRow.toIncident(images: List<String>): Incident = Incident(
     priority = this[IncidentsTable.priority],
     status = this[IncidentsTable.status],
     images = images,
+    licensePlate = this[IncidentsTable.licensePlate],
+    vehicle = this[IncidentsTable.vehicleBrand]?.let { brand ->
+        Vehicle(
+            licensePlate = this[IncidentsTable.licensePlate].orEmpty(),
+            brand = brand,
+            model = this[IncidentsTable.vehicleModel],
+            color = this[IncidentsTable.vehicleColor]
+        )
+    },
     createdAt = this[IncidentsTable.createdAt],
     updatedAt = this[IncidentsTable.updatedAt],
     completedAt = this[IncidentsTable.completedAt],

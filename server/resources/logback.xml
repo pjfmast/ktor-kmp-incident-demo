@@ -4,9 +4,12 @@
             <pattern>%d{YYYY-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
-    <root level="trace">
+    <root level="info">
         <appender-ref ref="STDOUT"/>
     </root>
     <logger name="org.eclipse.jetty" level="INFO"/>
     <logger name="io.netty" level="INFO"/>
+    <!-- SQL with its values (license plates are personal data): off by default,
+         set EXPOSED_LOG_LEVEL=DEBUG locally to see the queries -->
+    <logger name="Exposed" level="${EXPOSED_LOG_LEVEL:-INFO}"/>
 </configuration>

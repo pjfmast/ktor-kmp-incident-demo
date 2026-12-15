@@ -20,7 +20,7 @@ class FakeUserRepository : BaseInMemoryRepository<User>(), UserRepository<Long> 
     override suspend fun findByUsername(username: String): User? = items.find { it.username == username }
 
     companion object {
-        suspend fun withDemoData(users: List<User> = demoUsers): FakeUserRepository =
+        suspend fun withDemoData(users: List<User> = demoUsersWithHashedPasswords): FakeUserRepository =
             FakeUserRepository().also { it.seedDemoData(users) }
     }
 }

@@ -1,0 +1,14 @@
+apiVersion: ci.nodge.ai/v1
+kind: RepositoryPipeline
+
+builds:
+  - id: app
+    context: .
+    recipe:
+      kind: containerfile
+      path: Dockerfile
+      resourceClass: medium
+    outputs:
+      - name: image
+        type: oci_image
+        repository: app

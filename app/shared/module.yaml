@@ -1,0 +1,108 @@
+# Shared Compose Multiplatform client: all screens, ViewModels, API wrappers and repositories.
+# Platform-specific code lives in src@android, src@jvm (desktop), src@wasmJs (web) and src@ios;
+# src@nonAndroid is shared by desktop, web and iOS.
+product:
+  type: kmp/lib
+  platforms: [ android, jvm, wasmJs, iosArm64, iosSimulatorArm64 ]
+
+aliases:
+  - nonAndroid: [ jvm, wasmJs, iosArm64, iosSimulatorArm64 ]
+
+dependencies:
+  - //core: exported
+
+  # Compose Multiplatform
+  - $compose.runtime
+  - $compose.foundation
+  - $compose.material3
+  - $compose.ui
+  - $compose.components.resources
+  - $libs.maplibre.compose
+
+  # Lifecycle, ViewModel & Navigation3 (JetBrains multiplatform builds of the androidx libraries)
+  - $libs.androidx.lifecycle.viewmodel.compose
+  - $libs.androidx.lifecycle.runtime.compose
+  - $libs.androidx.lifecycle.viewmodel.navigation3
+  - $libs.androidx.navigation3.ui
+
+  # Koin
+  - $libs.koin.core
+  - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
+
+  # Ktor client
+  - $libs.ktor.client.core
+  - $ktor.client.contentNegotiation
+  - $ktor.serialization.kotlinx.json
+
+  # Images
+  - $libs.coil.compose
+  - $libs.coil.network.ktor3
+
+  # DateTime
+  - $libs.kotlinx.datetime
+
+  # Local database (offline), see src/core/offline
+  - $libs.room3.runtime
+
+dependencies@android:
+  - $libs.androidx.sqlite.bundled
+  - $libs.koin.android
+  - $libs.ktor.client.cio
+  - $libs.androidx.core.ktx
+  - $libs.androidx.activity.compose
+  - $libs.androidx.datastore.preferences
+  # MapLibre's native renderer and optional Google Play services location provider.
+  - $libs.maplibre.runtime.vulkan: runtime-only
+  - $libs.maplibre.location.runtime.gms: runtime-only
+
+dependencies@jvm:
+  - $libs.androidx.sqlite.bundled
+  - $libs.ktor.client.cio
+  - $libs.kotlinx.coroutines.swing
+
+dependencies@wasmJs:
+  - $libs.androidx.sqlite.web
+  # The browser (fetch) engine for Ktor ships with ktor-client-core on wasmJs.
+  - $libs.kotlinx.browser
+
+# iOS skeleton (builds on macOS only): bundled SQLite for Room, NSURLSession engine for Ktor
+dependencies@ios:
+  - $libs.androidx.sqlite.bundled
+  - $libs.ktor.client.darwin
+
+# Unit tests in app/shared/test, run on every platform (kotlin test -m shared)
+test-dependencies:
+  - $libs.kotlin.test
+  - $libs.kotlinx.coroutines.test
+  - $libs.ktor.client.mock
+
+settings:
+  android:
+    namespace: incident.client
+    minSdk: 33
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
+  compose:
+    enabled: true
+    resources:
+      packageName: incident.client.resources
+  kotlin:
+    serialization: enabled
+    ksp:
+      processors:
+        - $libs.room3.compiler
+    # Compile-time Koin graph validation; 1.3.0-Beta1 adds Kotlin 2.5 support.
+    # Replace with the stable 1.3.0 release when it becomes available.
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
+  ktor:
+    enabled: true
+    version: 3.6.2
+
+settings@wasmJs:
+  kotlin:
+    optIns:
+      - kotlin.js.ExperimentalWasmJsInterop

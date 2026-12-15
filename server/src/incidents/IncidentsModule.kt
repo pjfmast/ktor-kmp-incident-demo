@@ -1,9 +1,10 @@
+@file:OptIn(io.ktor.utils.io.ExperimentalKtorApi::class)
+
 package incident.server.incidents
 
 import incident.server.auth.RoleAuthScheme
 import incident.server.users.UserService
 import io.ktor.server.application.*
-import io.ktor.server.http.content.*
 import io.ktor.server.routing.*
 import java.io.File
 
@@ -23,14 +24,9 @@ fun Application.incidentsModule(
         uploadsDir.mkdirs()
     }
 
+    // The photos are not served as public static files: GET /api/incidents/{id}/images/{file}
+    // checks that the caller is the reporter or an official (see getIncidentImage)
     routing {
-        staticFiles(
-            remotePath = "/api/incidents/images",
-            dir = uploadsDir,
-            index = "incident.png"
-        ) {
-            default("incident.png")
-        }
         route("/api/incidents") {
             incidentRoutes(incidentService, userService, roleAuth)
         }

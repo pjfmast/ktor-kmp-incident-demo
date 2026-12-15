@@ -1,6 +1,7 @@
 package incident.server.incidents
 
 import incident.server.core.BaseInMemoryRepository
+import incident.server.core.Page
 import incident.server.users.UserRepository
 
 /**
@@ -17,9 +18,19 @@ class FakeIncidentRepository : BaseInMemoryRepository<Incident>(), IncidentRepos
     override fun copyWithNewId(entity: Incident, id: Long): Incident = entity.copy(id = id)
     override fun getId(entity: Incident): Long = entity.id
 
+    // newest first, like ExposedIncidentRepository
+    override fun sortedItems(): List<Incident> = items.sortedByDescending { it.id }
+
     // IncidentRepository-specific functionality:
     override suspend fun findIncidentsForUser(userID: Long): List<Incident> =
-        items.filter { it.reportedBy == userID }
+        sortedItems().filter { it.reportedBy == userID }
+
+    override suspend fun findPaginated(page: Int, pageSize: Int, filter: IncidentFilter): Page<Incident> {
+        require(page > 0) { "Page number must be positive" }
+        require(pageSize > 0) { "Page size must be positive" }
+        val matching = sortedItems().filter(filter::matches)
+        return Page(matching.drop((page - 1) * pageSize).take(pageSize), matching.size.toLong())
+    }
 
     override suspend fun findIncidentsInBoundingBox(
         latMin: Double,

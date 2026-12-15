@@ -1,7 +1,7 @@
 product: jvm/app
 
 dependencies:
-  - ../shared
+  - //core
   - $ktor.server.core
   - $ktor.server.netty
   - $ktor.server.auth
@@ -11,9 +11,13 @@ dependencies:
   - $ktor.server.callLogging
   - $ktor.server.autoHeadResponse
   - $ktor.server.rateLimit
+  - $ktor.server.cors
+  # gzip for the web app files (the .wasm files are large)
+  - $ktor.server.compression
   # TODO: [SSE Stap 1] Ktor Server SSE plugin toevoegen aan server dependencies
   - $libs.ktor.server.sse
   - $ktor.serialization.kotlinx.json
+  - $kotlin.serialization.json
   - $libs.logback.classic
   - $libs.kotlinx.datetime
   - $libs.exposed.core
@@ -21,10 +25,24 @@ dependencies:
   - $libs.exposed.jdbc
   - $libs.exposed.kotlin.datetime
   - $libs.h2
+  # database schema migrations, see resources/db/migration
+  - $libs.flyway.core
+  # PostgreSQL, for production (DATABASE_URL=jdbc:postgresql://...)
+  - $libs.postgresql
+  - $libs.flyway.database.postgresql
+  # HTTP client for the RDW open data API (vehicle lookup by license plate)
+  - $libs.ktor.client.core
+  - $libs.ktor.client.cio
+  - $ktor.client.contentNegotiation
+  # Claude API (similar incidents, statistics analysis), see src/ai
+  - $libs.anthropic.java
+  # Security fixes for transitive dependencies (Nodge image scan): Jackson via anthropic-java and
+  # the JWT libraries, Guava via jwks-rsa. Remove once those bring these versions themselves.
+  - bom: com.fasterxml.jackson:jackson-bom:2.23.1
+  - com.google.guava:guava:33.8.0-jre
 
 test-dependencies:
   - $ktor.server.testHost
-  - $ktor.client.contentNegotiation
   - $libs.kotlin.test.junit
 
 settings:
@@ -32,8 +50,6 @@ settings:
     mainClass: incident.server.ApplicationKt
   kotlin:
     serialization: enabled
-    optIns:
-      - io.ktor.utils.io.ExperimentalKtorApi
   ktor:
     enabled: true
-    version: 3.6.1
+    version: 3.6.2

@@ -1,0 +1,12 @@
+# Web app (Kotlin/Wasm in the browser) running the shared Compose UI in app/shared.
+product: wasm-js/app
+
+dependencies:
+  - //app/shared
+  - $compose.ui
+  - $libs.maplibre.compose
+  - $libs.kotlinx.browser
+
+settings:
+  compose:
+    enabled: true

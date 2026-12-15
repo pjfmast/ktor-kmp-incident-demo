@@ -1,0 +1,9 @@
+# iOS app running the shared Compose UI in app/shared. Can only be built on macOS (Xcode).
+product: ios/app
+
+dependencies:
+  - //app/shared
+  - $compose.ui
+
+settings:
+  compose: enabled

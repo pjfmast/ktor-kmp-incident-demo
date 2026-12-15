@@ -1,0 +1,23 @@
+# Android app: a thin shell around the shared Compose UI in app/shared.
+product: android/app
+
+dependencies:
+  - //app/shared
+  - $libs.androidx.activity.compose
+  - $libs.koin.android
+
+settings:
+  android:
+    namespace: incident.android
+    applicationId: incident.android
+    versionCode: 1
+    versionName: "1.0.0"
+    minSdk: 33
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
+    targetSdk: 37
+    # MapLibre ships no x86 native libraries
+    abiFilters: [ arm64-v8a, armeabi-v7a, x86_64 ]
+  compose:
+    enabled: true

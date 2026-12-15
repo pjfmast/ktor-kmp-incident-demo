@@ -108,6 +108,16 @@ Content-Type: image/jpeg
 GET http://localhost:8080/api/incidents/my-incidents
 Authorization: Bearer {{userHenkToken}}
 
-### Get an image api/incidents/images
-GET http://localhost:8080/api/incidents/images/incident5-image1.jpeg
+### Get the new incident to find the name of its photo
+GET http://localhost:8080/api/incidents/{{newIncidentByHenk}}
+Authorization: Bearer {{userHenkToken}}
+
+> {%
+    if (response.body.images && response.body.images.length > 0) {
+        client.global.set("henkImage", response.body.images[0]);
+    }
+%}
+
+### Get a photo: only for the reporter and officials
+GET http://localhost:8080/api/incidents/{{newIncidentByHenk}}/images/{{henkImage}}
 Authorization: Bearer {{userHenkToken}}

@@ -1,0 +1,19 @@
+# Desktop app (Windows/macOS/Linux) running the shared Compose UI in app/shared.
+product: jvm/app
+
+dependencies:
+  - //app/shared
+  - $compose.desktop.currentOs
+  - $libs.kotlinx.coroutines.swing
+  - $libs.maplibre.compose
+  # Replace both platform runtimes when packaging for another OS or CPU.
+  # OpenGL instead of Vulkan: MapLibre Compose 0.21.0's Windows Vulkan renderer scrambles the map on
+  # Intel GPUs (fixed in maplibre-compose#2098, after 0.21.0). Switch back once a release includes it.
+  - $libs.maplibre.runtime.opengl.windows: runtime-only
+  - $libs.maplibre.location.runtime.windows: runtime-only
+
+settings:
+  compose:
+    enabled: true
+  jvm:
+    mainClass: incident.desktop.MainKt

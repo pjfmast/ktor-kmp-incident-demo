@@ -1,8 +1,11 @@
 package incident.server
 
+import incident.server.ai.FakeAiAssistant
 import incident.server.auth.JwtConfig
 import incident.server.incidents.FakeIncidentRepository
 import incident.server.users.FakeUserRepository
+import incident.server.vehicles.FakeVehicleRegistry
+import incident.server.vehicles.Vehicle
 import io.ktor.client.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
@@ -25,8 +28,15 @@ val testJwtConfig = JwtConfig(
 fun testDependencies(
     jwtConfig: JwtConfig = testJwtConfig,
     userRepository: FakeUserRepository = runBlocking { FakeUserRepository.withDemoData() },
-    incidentRepository: FakeIncidentRepository = runBlocking { FakeIncidentRepository.withDemoData(userRepository) }
-): Dependencies = dependencies(jwtConfig, userRepository, incidentRepository)
+    incidentRepository: FakeIncidentRepository = runBlocking { FakeIncidentRepository.withDemoData(userRepository) },
+    vehicleRegistry: FakeVehicleRegistry = FakeVehicleRegistry(listOf(testVehicle)),
+    aiAssistant: FakeAiAssistant = FakeAiAssistant()
+): Dependencies = dependencies(jwtConfig, userRepository, incidentRepository, vehicleRegistry, aiAssistant)
+
+/**
+ * The one vehicle known to the [FakeVehicleRegistry] of [testDependencies].
+ */
+val testVehicle = Vehicle(licensePlate = "GX123B", brand = "NISSAN", model = "QASHQAI", color = "Grijs")
 
 
 /**

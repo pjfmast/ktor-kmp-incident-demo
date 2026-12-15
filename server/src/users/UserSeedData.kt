@@ -1,10 +1,14 @@
 package incident.server.users
 
-import incident.shared.users.Role
+import incident.server.auth.PasswordHasher
+import incident.core.users.Role
 
 /**
  * Demo users, expressed as plain domain objects: they carry [User.NEW_USER_ID],
  * so every repository implementation is free to generate its own ids.
+ *
+ * The passwords are the plaintext demo credentials; they are only stored hashed, see
+ * [demoUsersWithHashedPasswords].
  */
 val demoUsers: List<User> = listOf(
     User(
@@ -64,13 +68,22 @@ val demoUsers: List<User> = listOf(
 )
 
 /**
+ * [demoUsers] as they are stored: with hashed passwords. Hashing is deliberately slow, so this is
+ * computed once per JVM instead of for every (test) application that seeds the demo users.
+ */
+val demoUsersWithHashedPasswords: List<User> by lazy {
+    demoUsers.map { it.copy(password = PasswordHasher.hash(it.password)) }
+}
+
+/**
  * Seeds demo data through the [UserRepository] interface, so the very same function works for the
- * in-memory fake and for a persistent (Exposed) implementation.
+ * in-memory fake and for a persistent (Exposed) implementation. The [users] are stored as given,
+ * so their passwords must already be hashed.
  *
  * Schema creation, transaction handling and id generation are deliberately left to the
  * implementation. Seeding is idempotent: an already populated repository is left untouched.
  */
-suspend fun UserRepository<Long>.seedDemoData(users: List<User> = demoUsers): List<User> {
+suspend fun UserRepository<Long>.seedDemoData(users: List<User> = demoUsersWithHashedPasswords): List<User> {
     if (findAll().isNotEmpty()) return emptyList()
     return saveAll(users)
 }
