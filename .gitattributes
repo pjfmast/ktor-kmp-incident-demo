@@ -1,2 +1,8 @@
 # Ensure Unix wrapper script always keeps LF line endings
 kotlin text eol=lf
+
+# Third-party JavaScript/Wasm bundled for the web app (MapLibre GL JS, its npm dependencies and SQLite Wasm).
+# Marked as vendored so GitHub's language statistics show this as a Kotlin project, not a JavaScript project.
+app/webApp/resources/maplibre-compose/** linguist-vendored
+app/webApp/resources/js-deps/** linguist-vendored
+app/webApp/resources/sqlite/** linguist-vendored
