@@ -1,6 +1,6 @@
 # Ktor Theorie- en Introductiegids: Best Practices & Patronen
 
-Deze gids biedt een gestructureerde didactische opzet om **Ktor** (versie 3.x) te introduceren en te doceren aan de hand van de **Ktor & Android Incident Demo** (`ktor-android-incident-demo`). 
+Deze gids biedt een gestructureerde didactische opzet om **Ktor** (versie 3.x) te introduceren en te doceren aan de hand van de **Ktor & KMP Incident Demo** (`ktor-kmp-incident-demo`).
 
 De handleiding is expliciet afgestemd op de aanbevolen patronen en *best practices* uit [Ktor Fundamentals](https://nomisrev.github.io/ktor-fundamentals) en de colleges over geavanceerde Ktor-beveiliging. Elk theoretisch concept is direct gekoppeld aan de daadwerkelijke broncode, configuratie en tests van dit project, inclusief hyperlinks naar de relevante slides.
 

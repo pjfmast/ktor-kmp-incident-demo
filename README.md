@@ -1,10 +1,10 @@
-# Ktor & Android Incident App
+# Ktor & KMP Incident Demo
 
 [![Kotlin]][kotlin-url]
 [![Ktor]][ktor-url]
 [![Kotlin Toolchain]][toolchain-url]
 
-This project is a modern full-stack demo application (`ktor-android-incident-demo`) structured as a multi-module Kotlin project (Amper / Kotlin Toolchain) combining a Ktor backend server and a Compose Multiplatform client for Android, desktop and web, plus an iOS skeleton.
+This project is a modern full-stack demo application (`ktor-kmp-incident-demo`) structured as a multi-module Kotlin project (Amper / Kotlin Toolchain) combining a Ktor backend server and a Compose Multiplatform client for Android, desktop and web, plus an iOS skeleton.
 
 ### Project Modules
 

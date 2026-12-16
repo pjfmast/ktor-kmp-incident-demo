@@ -7,32 +7,53 @@ title Create Incident - POST /api/incidents
 skinparam responseMessageBelowArrow true
 autonumber
 
-actor Client as client
+actor "Client\n(app/shared: Android, desktop,\nweb, iOS)" as client
 participant "Ktor Server\n(embeddedServer Netty)" as server
+participant "Authentication\n(authenticateWithOptional)" as auth
+participant "JwtService\n(jwt<User>)" as jwt
+participant "RateLimit\n('reports': 10/min per IP)" as rateLimit
 participant "ContentNegotiation\n(kotlinx.serialization json)" as json
-participant "Authentication\n(jwt, optional = true)" as auth
-participant "JwtService" as jwt
-participant "incidentRoutes\npost { }" as routes
+participant "incidentRoutes\ncreateIncident()" as routes
 participant "IncidentService" as service
-participant "FakeIncidentRepository\n(BaseInMemoryRepository)" as repo
+participant "CachingVehicleRegistry" as cache
+participant "RdwVehicleRegistry\n(Ktor HttpClient CIO)" as rdw
+participant "RDW open data API\n(opendata.rdw.nl)" as rdwApi
+participant "ExposedIncidentRepository" as repo
+database "Database\n(H2 / PostgreSQL)" as db
+participant "SSE /api/incidents/stream\n(dashboard, officials)" as sse
 participant "StatusPages\n(configureStatusPages)" as statusPages
 
-client -> server : POST /api/incidents\nAuthorization: Bearer <token> (optional)\nbody: CreateIncidentRequest (JSON)
+client -> server : POST /api/incidents\nAuthorization: Bearer <accessToken> (optional)\nbody: CreateIncidentRequest (JSON)
 activate server
 
-server -> auth : authenticate(optional = true)
+server -> auth : authenticate (optional)
 activate auth
-alt token present and valid
-    auth -> jwt : validate token / load user
+alt valid access token
+    auth -> jwt : verify token / load user
     activate jwt
     jwt --> auth : User (domain model)
     deactivate jwt
-    note right of auth : principal is stored on the call
-else no token (anonymous) or invalid token
+    note right of auth : User is the principal of the call
+else no Authorization header (anonymous)
     auth --> auth : no principal, request continues
+else invalid or expired token
+    auth -> statusPages : 401 Unauthorized
+    statusPages --> client : 401 Unauthorized\n{ "message": "Authentication is required to access this resource." }
+    note right of auth
+      an invalid token is never treated as anonymous;
+      the app refreshes its token (POST /api/auth/refresh)
+    end note
 end
 auth --> server : continue routing
 deactivate auth
+
+server -> rateLimit : check bucket of the client's IP address
+activate rateLimit
+alt limit exceeded
+    rateLimit --> client : 429 Too Many Requests
+end
+rateLimit --> server : continue
+deactivate rateLimit
 
 server -> routes : handle request
 activate routes
@@ -42,7 +63,7 @@ activate json
 json --> routes : CreateIncidentRequest
 deactivate json
 
-routes -> routes : call.userId()\n(principal<User>()?.id)
+routes -> routes : call.userId()
 note right of routes
   userId == null  -> anonymous incident
   userId != null  -> incident is linked to the reporter
@@ -51,22 +72,58 @@ end note
 routes -> routes : createIncidentRequest.toModel(\n  Incident.NEW_INCIDENT_ID, userId)
 note right of routes
   new Incident with:
-  id = NEW_INCIDENT_ID (0)
-  status = REPORTED
-  createdAt / updatedAt = now
+  id = NEW_INCIDENT_ID (0), status = REPORTED
+  createdAt / updatedAt = now (dueAt is derived from the priority)
+  licensePlate normalized (e.g. "GX-123-B" -> "GX123B"),
+  only for category CAR_NUISANCE, otherwise null
 end note
 
-routes -> service : save(incident)
+routes -> service : create(incident)
 activate service
-service -> repo : save(incident)
+
+opt licensePlate != null (CAR_NUISANCE)
+    service -> cache : findByLicensePlate(licensePlate)
+    activate cache
+    alt cached and not expired
+        cache --> service : Vehicle? (from cache)
+    else not cached
+        cache -> rdw : findByLicensePlate(licensePlate)
+        activate rdw
+        rdw -> rdwApi : GET /resource/m9d7-ebf2.json?kenteken=GX123B\n(timeout 5 s)
+        activate rdwApi
+        rdwApi --> rdw : [ RdwVehicle ] (empty list = unknown plate)
+        deactivate rdwApi
+        rdw --> cache : Vehicle? (brand, model, color)
+        deactivate rdw
+        cache -> cache : remember result\n(found: 24 h, unknown: 1 h)
+        cache --> service : Vehicle?
+    end
+    deactivate cache
+    note right of service
+      RDW unreachable -> VehicleRegistryUnavailableException:
+      logged as a warning, the incident is saved without
+      vehicle details (failures are never cached)
+    end note
+end
+
+service -> repo : save(incident.copy(vehicle = vehicle))
 activate repo
-repo -> repo : id == 0 -> create(entity)\ncurrentId++, copyWithNewId(entity, currentId)
+repo -> db : dbQuery { insertAndGetId(...) }\n(suspendTransaction on Dispatchers.IO)
+activate db
+db --> repo : generated id
+deactivate db
 repo --> service : Incident (with generated id)
 deactivate repo
 service --> routes : Incident
 deactivate service
 
 routes -> routes : createdIncident.toResponse()
+
+routes -> service : notifyChange(IncidentStreamEvent(\n  "INCIDENT_CREATED", response))
+activate service
+service -> sse : events (MutableSharedFlow)\nServerSentEvent "INCIDENT_CREATED"
+deactivate service
+
 routes -> server : response.header("id", createdIncident.id)\nrespond(201 Created, IncidentResponse)
 deactivate routes
 
@@ -77,6 +134,12 @@ deactivate json
 
 server --> client : 201 Created\nid: <incidentId>\nIncidentResponse (JSON)
 deactivate server
+
+note over client, server
+  Photos are uploaded afterwards in a separate request:
+  POST /api/incidents/{id}/images (multipart/form-data, rate limit "uploads").
+  For an anonymous report this is only allowed within 15 minutes.
+end note
 
 group Error handling (StatusPages)
     client -> server : POST /api/incidents\ninvalid or incomplete JSON body
@@ -90,7 +153,19 @@ group Error handling (StatusPages)
     deactivate routes
     server -> statusPages : exception
     activate statusPages
-    statusPages --> client : 400 Bad Request\n{ "message": "Invalid request" }
+    statusPages --> client : 400 Bad Request\n{ "message": "<cause>" }\n(default "Invalid request.")
+    deactivate statusPages
+    deactivate server
+
+    client -> server : POST /api/incidents\ncategory CAR_NUISANCE with an invalid license plate
+    activate server
+    server -> routes : handle request
+    activate routes
+    routes -> routes : toModel(...) -> normalizeLicensePlate()\nthrows IllegalArgumentException
+    deactivate routes
+    server -> statusPages : exception
+    activate statusPages
+    statusPages --> client : 400 Bad Request\n{ "message": "<cause>" }
     deactivate statusPages
     deactivate server
 end

@@ -19,24 +19,28 @@ Official <|-- Admin
 rectangle "Ktor Incident API" {
 
     package "Authenticatie & Account" {
-        usecase "Inloggen" as UC_Login
+        usecase "Inloggen / token vernieuwen" as UC_Login
         usecase "Registreren (als User)" as UC_Register
         usecase "Eigen profiel inzien / wijzigen" as UC_Profile
     }
 
     package "Incident Meldingen (User)" {
         usecase "Incident melden" as UC_CreateIncident
+        usecase "Kenteken opzoeken bij de RDW" as UC_LookupVehicle
         usecase "Foto uploaden bij incident" as UC_UploadImage
-        usecase "Eigen incidenten inzien" as UC_ViewMyIncidents
+        usecase "Eigen incidenten en foto's inzien" as UC_ViewMyIncidents
         usecase "Eigen incident bewerken\n(mits niet RESOLVED)" as UC_EditOwnIncident
         usecase "Eigen incident verwijderen" as UC_DeleteOwnIncident
     }
 
     package "Incident Beheer (Official)" {
-        usecase "Alle incidenten inzien (lijst / paginering)" as UC_ViewAllIncidents
+        usecase "Alle incidenten inzien\n(zoeken / filteren / paginering)" as UC_ViewAllIncidents
         usecase "Willekeurig incident inzien / verwijderen" as UC_ManageAnyIncident
         usecase "Incident status wijzigen" as UC_ChangeStatus
         usecase "Incident prioriteit aanpassen" as UC_ChangePriority
+        usecase "Live incidentstream volgen (SSE)" as UC_Stream
+        usecase "Statistieken bekijken en\nlaten analyseren (AI)" as UC_Statistics
+        usecase "Vergelijkbare incidenten bekijken (AI)" as UC_Similar
     }
 
     package "Systeembeheer (Admin)" {
@@ -47,12 +51,15 @@ rectangle "Ktor Incident API" {
     }
 }
 
+' Kentekens horen alleen bij meldingen in de categorie CAR_NUISANCE ("Overlast auto's")
+UC_LookupVehicle .> UC_CreateIncident : <<extend>>\n(categorie CAR_NUISANCE)
+
 ' Legenda met Engelse en Nederlandse benamingen
 legend right
 |= Role (English) |= Rol (Nederlands) |= Toelichting / Rechten |
-| Anonymous | Anonieme bezoeker / Gast | Publieke toegang; incident melden & registreren |
-| User | Geregistreerde burger / gebruiker | Eigen profiel & eigen incidenten beheren |
-| Official | Ambtenaar / behandelaar | Alle incidenten inzien, status & prioriteit wijzigen |
+| Anonymous | Anonieme bezoeker / Gast | Publieke toegang; incident melden, kenteken opzoeken & registreren |
+| User | Geregistreerde burger / gebruiker | Eigen profiel & eigen incidenten (met foto's) beheren |
+| Official | Ambtenaar / behandelaar | Alle incidenten inzien, status & prioriteit wijzigen, live meekijken, statistieken & AI |
 | Admin | Systeembeheerder | Volledig beheer van gebruikers en incidenten |
 endlegend
 
@@ -60,6 +67,7 @@ endlegend
 Anon --> UC_Login
 Anon --> UC_Register
 Anon --> UC_CreateIncident
+Anon --> UC_LookupVehicle
 Anon --> UC_UploadImage
 
 ' User associations
@@ -73,6 +81,9 @@ Official --> UC_ViewAllIncidents
 Official --> UC_ManageAnyIncident
 Official --> UC_ChangeStatus
 Official --> UC_ChangePriority
+Official --> UC_Stream
+Official --> UC_Statistics
+Official --> UC_Similar
 
 ' Admin associations
 Admin --> UC_ViewAllUsers

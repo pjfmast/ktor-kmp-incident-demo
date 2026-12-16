@@ -1,4 +1,4 @@
-# Kotlin Toolchain project: ktor-android-incident-demo
+# Kotlin Toolchain project: ktor-kmp-incident-demo
 modules:
   - app/androidApp
   - app/desktopApp
