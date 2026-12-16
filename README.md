@@ -2,6 +2,7 @@
 
 [![Kotlin]][kotlin-url]
 [![Ktor]][ktor-url]
+[![Compose]][compose-url]
 [![Kotlin Toolchain]][toolchain-url]
 
 This project is a modern full-stack demo application (`ktor-kmp-incident-demo`) structured as a multi-module Kotlin project (Amper / Kotlin Toolchain) combining a Ktor backend server and a Compose Multiplatform client for Android, desktop and web, plus an iOS skeleton.
@@ -166,7 +167,10 @@ Sent to Claude: category, status, description, report date, distance and license
 
 [kotlin-url]: https://kotlinlang.org
 [ktor-url]: https://ktor.io
+[compose-url]: https://www.jetbrains.com/compose-multiplatform/
 [toolchain-url]: https://kotlin-toolchain.org/dev/
+
+[Compose]: https://img.shields.io/badge/Compose-1.13.0-blue.svg?logo=jetpackcompose
 
 [Kotlin]: https://img.shields.io/badge/Kotlin-2.5.0-blue.svg?logo=data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjAuNTU0IDIwLjU0MyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmFkaWFsR3JhZGllbnQgaWQ9ImEiIGN4PSIyMi40MzIiIGN5PSIzLjQ5MyIgcj0iMjEuNjc5IiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KDEuMDg1NiAwIDAgMS4wODU2IC00LjQ4NDIgLTIuOTUxMSkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjZTQ0ODU3IiBvZmZzZXQ9Ii4wMDMiLz48c3RvcCBzdG9wLWNvbG9yPSIjYzcxMWUxIiBvZmZzZXQ9Ii40NjkiLz48c3RvcCBzdG9wLWNvbG9yPSIjN2Y1MmZmIiBvZmZzZXQ9IjEiLz48L3JhZGlhbEdyYWRpZW50PjxwYXRoIGQ9Im0yMC41NTQgMjAuNTQzaC0yMC41NTR2LTIwLjU0M2gyMC41NTRsLTEwLjQ4OSAxMC4xMTl6IiBmaWxsPSJ1cmwoI2EpIi8+PC9zdmc+
 [Ktor]: https://img.shields.io/badge/Ktor-3.6.2-blue.svg?logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMSIgeTE9IjE3IiB4Mj0iMzEiIHkyPSI0NyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzZiNTdmZiIvPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiNmZjQ1ZWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNkZDEyNjUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGQ9Im00OCAzMi0xNiAxNkwwIDE2IDE2IDAgNDggMzJ6IiBmaWxsPSJ1cmwoI2cpIi8+PHBhdGggZD0iTTMyIDE2SDE2djE2aDE2eiIgZmlsbD0iIzAwMCIvPjwvc3ZnPg==
