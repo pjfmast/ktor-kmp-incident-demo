@@ -21,8 +21,12 @@ class ServerConfig(serverUrl: String) {
 
     companion object {
         /**
-         * The hosted backend on Nodge, the default of the desktop app (and of the Android app, in
-         * android/res/values/config.xml). The free tier lets it sleep: the first request after a
+         * The local backend server running on localhost:8080.
+         */
+        const val LOCAL_SERVER_URL = "http://127.0.0.1:8080"
+
+        /**
+         * The hosted backend on Nodge. The free tier lets it sleep: the first request after a
          * quiet spell wakes it, which takes about half a minute.
          */
         const val HOSTED_SERVER_URL = "https://incident-app.hosting.nodge.ai"

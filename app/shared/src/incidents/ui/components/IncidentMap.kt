@@ -1,31 +1,10 @@
 package incident.client.incidents.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,51 +21,36 @@ import incident.client.resources.*
 import incident.core.incidents.IncidentResponse
 import incident.core.incidents.Priority
 import incident.core.incidents.Status
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.stringResource
-import org.maplibre.compose.camera.CameraAnimation
-import org.maplibre.compose.camera.CameraFit
-import org.maplibre.compose.camera.CameraMoveReason
-import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.camera.*
+import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.layers.LocationIndicatorLayer
-import org.maplibre.compose.location.LocationAccuracy
-import org.maplibre.compose.location.LocationBackendAvailability
-import org.maplibre.compose.location.LocationMeasurement
-import org.maplibre.compose.location.LocationPermission
-import org.maplibre.compose.location.LocationRequest
-import org.maplibre.compose.location.LocationTrackingStatus
-import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.compose.layer.CircleLayer
+import org.maplibre.compose.location.*
+import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.util.DpPadding
-import org.maplibre.spatialk.geojson.BoundingBox
-import org.maplibre.spatialk.geojson.Feature
+import org.maplibre.spatialk.geojson.*
 import org.maplibre.spatialk.geojson.Feature.Companion.getStringProperty
-import org.maplibre.spatialk.geojson.FeatureCollection
-import org.maplibre.spatialk.geojson.Point
-import org.maplibre.spatialk.geojson.Position
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+private val configureMapRuntime: Unit = DefaultMapRuntime.configure {
+    plugins += LocationPuckPlugin
+}
 
 /**
  * MapLibre map used to show incidents and pick a location on every platform. Incident markers are
@@ -176,42 +140,55 @@ fun IncidentMap(
         CircleLayer(
             id = "incidents-outer",
             source = incidentsSource,
-            radius = const(10.dp),
-            color = const(Color.Red),
-            onClick = { features ->
-                val feature = features.firstOrNull()
-                val id = feature?.getStringProperty("id")?.toLongOrNull()
-                if (id != null) incidents.find { it.id == id }?.let { selectedIncident = it }
-                ClickResult.Consume
+        ) {
+            radius = const(10.dp)
+            color = const(Color.Red)
+            interactions {
+                onClick { event ->
+                    val feature = event.hits.firstOrNull()?.feature
+                    val id = feature?.getStringProperty("id")?.toLongOrNull()
+                    if (id != null) incidents.find { it.id == id }?.let { selectedIncident = it }
+                    ClickResult.Consume
+                }
             }
-        )
+        }
 
         CircleLayer(
             id = "incidents-inner",
             source = incidentsSource,
-            radius = const(4.dp),
+        ) {
+            radius = const(4.dp)
             color = const(Color.White)
-        )
-
-        selectedLocationSource?.let { source ->
-            CircleLayer(id = "selected-location-outer", source = source, radius = const(12.dp), color = const(Color(0xFF2196F3)))
-            CircleLayer(id = "selected-location-inner", source = source, radius = const(6.dp), color = const(Color.White))
         }
 
-        LocationIndicatorLayer(
+        selectedLocationSource?.let { source ->
+            CircleLayer(id = "selected-location-outer", source = source) {
+                radius = const(12.dp)
+                color = const(Color(0xFF2196F3))
+            }
+            CircleLayer(id = "selected-location-inner", source = source) {
+                radius = const(6.dp)
+                color = const(Color.White)
+            }
+        }
+
+        LocationPuckLayer(
             id = "user-location",
             locationState = locationState,
-            onClick = {
-                val location = userLocation
-                if (location != null && isLocationSelectionEnabled) {
-                    selectedLocation = location
-                    onLocationSelected(location.latitude, location.longitude)
-                    ClickResult.Consume
-                } else {
-                    ClickResult.Pass
+        ) {
+            interactions {
+                onClick {
+                    val location = userLocation
+                    if (location != null && isLocationSelectionEnabled) {
+                        selectedLocation = location
+                        onLocationSelected(location.latitude, location.longitude)
+                        ClickResult.Consume
+                    } else {
+                        ClickResult.Pass
+                    }
                 }
             }
-        )
+        }
     }
 
     var autoFit by remember { mutableStateOf(true) }
@@ -220,7 +197,7 @@ fun IncidentMap(
         val bounds = incidents.takeIf { it.hasDistinctLocations() }?.toBoundingBox()
         if (bounds != null) {
             val fit = CameraFit(
-                fitPadding = DpPadding(
+                margin = DpPadding(
                     left = 48.dp,
                     top = 48.dp,
                     right = 48.dp,
@@ -249,9 +226,9 @@ fun IncidentMap(
     }
 
     LaunchedEffect(mapState) {
-        snapshotFlow { mapState.cameraMoveReason }
-            .collect { reason ->
-                if (reason == CameraMoveReason.Gesture) autoFit = false
+        snapshotFlow { mapState.cameraMotion.gestureInProgress }
+            .collect { inProgress ->
+                if (inProgress) autoFit = false
             }
     }
 
@@ -260,7 +237,7 @@ fun IncidentMap(
             .filterNotNull()
             .distinctUntilChanged()
             .drop(1)
-            .debounce(300)
+            .debounce(300.milliseconds)
             .collect {
                 if (autoFit) fitIncidents(animated = false)
             }
@@ -308,19 +285,15 @@ fun IncidentMap(
 
     val mapInteractions = remember(isLocationSelectionEnabled) {
         MapInteractions {
-            callbacks {
-                click {
-                    onUnhandled { clickEvent ->
-                        val position = clickEvent.position
-                        if (position != null && isLocationSelectionEnabled) {
-                            selectedLocation = GeoLocation(position.latitude, position.longitude)
-                            onLocationSelected(position.latitude, position.longitude)
-                            ClickResult.Consume
-                        } else {
-                            selectedIncident = null
-                            ClickResult.Pass
-                        }
-                    }
+            onUnhandledClick { clickEvent ->
+                val position = clickEvent.position
+                if (position != null && isLocationSelectionEnabled) {
+                    selectedLocation = GeoLocation(position.latitude, position.longitude)
+                    onLocationSelected(position.latitude, position.longitude)
+                    ClickResult.Consume
+                } else {
+                    selectedIncident = null
+                    ClickResult.Pass
                 }
             }
         }
@@ -529,10 +502,10 @@ internal fun calculateInitialCamera(
     val latitudes = incidents.map { it.latitude }
     val longitudes = incidents.map { it.longitude }
 
-    var minLat = latitudes.minOrNull() ?: 52.0
-    var maxLat = latitudes.maxOrNull() ?: 52.0
-    var minLon = longitudes.minOrNull() ?: 5.0
-    var maxLon = longitudes.maxOrNull() ?: 5.0
+    val minLat = latitudes.minOrNull() ?: 52.0
+    val maxLat = latitudes.maxOrNull() ?: 52.0
+    val minLon = longitudes.minOrNull() ?: 5.0
+    val maxLon = longitudes.maxOrNull() ?: 5.0
 
     val centerLat = (minLat + maxLat) / 2
     val centerLon = (minLon + maxLon) / 2

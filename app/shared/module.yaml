@@ -18,6 +18,7 @@ dependencies:
   - $compose.ui
   - $compose.components.resources
   - $libs.maplibre.compose
+  - $libs.maplibre.location
 
   # Lifecycle, ViewModel & Navigation3 (JetBrains multiplatform builds of the androidx libraries)
   - $libs.androidx.lifecycle.viewmodel.compose
@@ -52,8 +53,7 @@ dependencies@android:
   - $libs.androidx.core.ktx
   - $libs.androidx.activity.compose
   - $libs.androidx.datastore.preferences
-  # MapLibre's native renderer and optional Google Play services location provider.
-  - $libs.maplibre.runtime.vulkan: runtime-only
+  # Optional Google Play services location provider.
   - $libs.maplibre.location.runtime.gms: runtime-only
 
 dependencies@jvm:

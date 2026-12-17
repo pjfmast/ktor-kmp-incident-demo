@@ -15,23 +15,6 @@
                           repeatCount="indefinite"/>
     </circle>
 </svg>
-<!-- The generated loader is a second import map and misses JS embedded in MapLibre's Wasm klib. -->
-<!-- MAPLIBRE_IMPORT_MAP_START -->
-<script type="importmap">
-{
-    "imports":  {
-                    "@js-joda/core":  "./vendors/@js-joda/core/dist/js-joda.esm.js",
-                    "@maplibre/geojson-vt":  "./vendors/@maplibre/geojson-vt/dist/geojson-vt.mjs",
-                    "@maplibre/maplibre-gl-style-spec":  "./vendors/@maplibre/maplibre-gl-style-spec/dist/index.mjs",
-                    "@maplibre/vt-pbf":  "./vendors/@maplibre/vt-pbf/dist/index.es.js",
-                    "ws":  "./vendors/ws/index.js",
-                    "maplibre-compose/maplibre-gl/index.mjs":  "./maplibre-compose/maplibre-gl/index.mjs",
-                    "pbf":  "./js-deps/pbf/index.js",
-                    "@mapbox/point-geometry":  "./js-deps/@mapbox/point-geometry/index.js"
-                }
-}
-</script>
-<!-- MAPLIBRE_IMPORT_MAP_END -->
-<script src="webApp.mjs" type="module"></script>
+{{kotlin.scripts}}
 </body>
 </html>

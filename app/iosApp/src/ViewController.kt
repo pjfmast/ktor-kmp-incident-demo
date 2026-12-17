@@ -9,12 +9,12 @@ import platform.UIKit.UIViewController
 private var koinStarted = false
 
 /**
- * iOS entry point, shown by iosApp.swift. Talks to the hosted backend on Nodge, like the desktop app.
+ * iOS entry point, shown by iosApp.swift. Talks to the local backend (http://127.0.0.1:8080) by default.
  * Koin is started once, before the first view controller is created.
  */
 fun ViewController(): UIViewController {
     if (!koinStarted) {
-        initKoin(serverUrl = ServerConfig.HOSTED_SERVER_URL)
+        initKoin(serverUrl = ServerConfig.LOCAL_SERVER_URL)
         koinStarted = true
     }
     return ComposeUIViewController { App() }

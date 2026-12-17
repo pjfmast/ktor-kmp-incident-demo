@@ -8,7 +8,6 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlin.js.ExperimentalWasmJsInterop
 import org.jetbrains.skiko.wasm.onWasmReady
-import org.maplibre.compose.browser.installMaplibreCompose
 import org.w3c.dom.url.URLSearchParams
 
 /** Port of the local development web server (`./kotlin run -m webApp --port 8081`). */
@@ -21,7 +20,6 @@ private const val DEV_SERVER_PORT = "8080"
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     onWasmReady {
-        installMaplibreCompose()
         initKoin(serverUrl = serverUrl())
         ComposeViewport(document.body!!) {
             App()
