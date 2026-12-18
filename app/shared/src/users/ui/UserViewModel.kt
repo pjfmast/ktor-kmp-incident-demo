@@ -1,15 +1,14 @@
 package incident.client.users.ui
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.core.network.ApiResult
-import incident.client.core.ui.BaseViewModel
+import incident.client.core.ui.whileLoading
 import incident.client.core.util.UiText
-import incident.client.resources.*
+import incident.client.resources.Res
+import incident.client.resources.profile_update_failed
 import incident.client.users.data.UserRepository
-import incident.core.auth.*
-import incident.core.core.*
-import incident.core.incidents.*
-import incident.core.users.*
+import incident.core.users.UpdateUserRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,9 +17,10 @@ import kotlinx.coroutines.launch
 
 class UserViewModel(
     private val userRepository: UserRepository
-) : BaseViewModel() {
+) : ViewModel() {
 
     data class UserUiState(
+        val isSaving: Boolean = false,
         val updateSuccess: Boolean = false,
         val errorMessage: UiText? = null,
         val unauthorizedState: Boolean = false
@@ -35,7 +35,7 @@ class UserViewModel(
         newPassword: String?
     ) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSaving = it) }) {
                 _uiState.update { it.copy(errorMessage = null, updateSuccess = false, unauthorizedState = false) }
 
                 val updateRequest = UpdateUserRequest(
@@ -50,12 +50,12 @@ class UserViewModel(
                     is ApiResult.Unauthorized -> UserUiState(unauthorizedState = true)
                     else -> UserUiState(errorMessage = UiText.failure(Res.string.profile_update_failed, result))
                 }
-                _uiState.update { newState }
+                _uiState.update { newState.copy(isSaving = it.isSaving) }
             }
         }
     }
 
     fun resetUpdateState() {
-        _uiState.update { UserUiState() }
+        _uiState.update { UserUiState(isSaving = it.isSaving) }
     }
 }

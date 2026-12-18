@@ -85,7 +85,7 @@ fun UserManagementScreen(
     viewModel: UserManagementViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val isLoading = uiState.isLoading
     val toaster = LocalToaster.current
     val displayNames = koinInject<DisplayNames>()
 
@@ -210,7 +210,7 @@ fun UserManagementScreen(
                 }
             }
 
-            LoadingOverlay(isLoading = isLoading)
+            LoadingOverlay(isLoading = isLoading || uiState.isSaving)
         }
     }
 }

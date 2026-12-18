@@ -1,8 +1,9 @@
 package incident.client.auth.ui
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.core.network.ApiResult
-import incident.client.core.ui.BaseViewModel
+import incident.client.core.ui.whileLoading
 import incident.client.core.util.UiText
 import incident.client.resources.*
 import incident.client.users.data.UserRepository
@@ -18,7 +19,7 @@ data class RegisterUiState(
 
 class RegisterViewModel(
     private val userRepository: UserRepository
-) : BaseViewModel() {
+) : ViewModel() {
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
 
@@ -47,7 +48,15 @@ class RegisterViewModel(
         }
 
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading(
+                setLoading = { loading ->
+                    when {
+                        loading -> copy(state = RegisterState.Loading)
+                        state is RegisterState.Loading -> copy(state = RegisterState.Idle)
+                        else -> this
+                    }
+                }
+            ) {
                 val newState = when (val result = userRepository.register(username, password, email, null)) {
                     is ApiResult.Success -> RegisterState.Success
                     else -> RegisterState.Error(UiText.failure(Res.string.registration_failed, result))
@@ -66,6 +75,7 @@ class RegisterViewModel(
 
 sealed class RegisterState {
     object Idle : RegisterState()
+    object Loading : RegisterState()
     object Success : RegisterState()
     data class Error(val message: UiText) : RegisterState()
 }

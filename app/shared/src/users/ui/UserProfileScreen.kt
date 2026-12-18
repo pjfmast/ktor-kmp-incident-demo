@@ -48,8 +48,8 @@ fun UserProfileScreen(
         return
     }
 
-    val isBusy by viewModel.isLoading.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isBusy = uiState.isSaving
 
     var username by remember { mutableStateOf(initialUser.username) }
     var email by remember { mutableStateOf(initialUser.email) }

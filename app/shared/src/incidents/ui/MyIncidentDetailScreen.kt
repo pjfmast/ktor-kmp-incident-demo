@@ -98,8 +98,8 @@ fun MyIncidentDetailScreen(
 
     val toaster = LocalToaster.current
     val selectedIncidentFlow = viewModel.selectedIncident
-    val isBusy by viewModel.isLoading.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isBusy = uiState.isSaving
 
     // Collect incident from the flow
     LaunchedEffect(Unit) {

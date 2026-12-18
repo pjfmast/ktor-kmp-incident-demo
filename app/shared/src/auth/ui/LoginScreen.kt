@@ -39,7 +39,6 @@ fun LoginScreen(
     onNavigateToReport: () -> Unit,
     onNavigateToRegister: () -> Unit
 ) {
-    val isBusy by viewModel.isLoading.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -60,7 +59,6 @@ fun LoginScreen(
 
     LoginContent(
         uiState = uiState,
-        isBusy = isBusy,
         onLogin = { u, p -> viewModel.login(u, p) },
         onClearError = { viewModel.clearLoginState() },
         onNavigateToReport = onNavigateToReport,
@@ -71,7 +69,6 @@ fun LoginScreen(
 @Composable
 fun LoginContent(
     uiState: LoginUiState,
-    isBusy: Boolean,
     onLogin: (String, String) -> Unit,
     onClearError: () -> Unit,
     onNavigateToReport: () -> Unit,
@@ -81,16 +78,12 @@ fun LoginContent(
     var password by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
 
-    val isLoggingIn = remember {
-        derivedStateOf {
-            uiState.loginState is LoginState.Loading || (isBusy && uiState.loginState !is LoginState.Error)
-        }
-    }
+    val isLoggingIn = uiState.loginState is LoginState.Loading
 
     // "Done" on the keyboard logs in as well, so the keyboard does not have to be closed first
     val submit = {
         focusManager.clearFocus()
-        if (!isLoggingIn.value && username.isNotBlank() && password.isNotBlank()) {
+        if (!isLoggingIn && username.isNotBlank() && password.isNotBlank()) {
             onLogin(username, password)
         }
     }
@@ -172,7 +165,7 @@ fun LoginContent(
                         onClick = { submit() },
                         shape = RoundedCornerShape(25.dp),
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !isLoggingIn.value && username.isNotBlank() && password.isNotBlank()
+                        enabled = !isLoggingIn && username.isNotBlank() && password.isNotBlank()
                     ) {
                         Text(stringResource(Res.string.login))
                     }
@@ -183,7 +176,7 @@ fun LoginContent(
                         onClick = { onNavigateToReport() },
                         shape = RoundedCornerShape(25.dp),
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !isLoggingIn.value
+                        enabled = !isLoggingIn
                     ) {
                         Text(stringResource(Res.string.report_anonymously))
                     }
@@ -198,7 +191,7 @@ fun LoginContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                if (!isLoggingIn.value) {
+                                if (!isLoggingIn) {
                                     onNavigateToRegister()
                                 }
                             }
@@ -208,7 +201,7 @@ fun LoginContent(
         }
 
         LoadingOverlay(
-            isLoading = uiState.autoLoginState is AutoLoginState.Checking || isLoggingIn.value
+            isLoading = uiState.autoLoginState is AutoLoginState.Checking || isLoggingIn
         )
     }
 }

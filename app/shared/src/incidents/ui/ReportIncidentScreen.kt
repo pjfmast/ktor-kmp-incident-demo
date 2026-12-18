@@ -89,7 +89,6 @@ fun ReportIncidentScreen(
     viewModel: ReportIncidentViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val photoStorage = koinInject<PhotoStorage>()
 
     // Remove temporary photo files (unused camera shots) left over from earlier reports.
@@ -136,7 +135,6 @@ fun ReportIncidentScreen(
             ReportIncidentContent(
                 paddingValues = paddingValues,
                 uiState = uiState,
-                isLoading = isLoading,
                 onCategorySelected = { viewModel.updateCategory(it) },
                 onDescriptionChange = { viewModel.updateDescription(it) },
                 onLicensePlateChange = { viewModel.updateLicensePlate(it) },
@@ -156,7 +154,7 @@ fun ReportIncidentScreen(
                 }
             )
         }
-        LoadingOverlay(isLoading = isLoading)
+        LoadingOverlay(isLoading = uiState.isSubmitting)
     }
 }
 
@@ -164,7 +162,6 @@ fun ReportIncidentScreen(
 private fun ReportIncidentContent(
     paddingValues: PaddingValues,
     uiState: ReportIncidentUiState,
-    isLoading: Boolean,
     onCategorySelected: (Category) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onLicensePlateChange: (String) -> Unit,
@@ -230,7 +227,7 @@ private fun ReportIncidentContent(
         ErrorMessage(errorMessage = uiState.errorMessage)
 
         SubmitButton(
-            isLoading = isLoading,
+            isLoading = uiState.isSubmitting,
             onClick = onSubmit
         )
 

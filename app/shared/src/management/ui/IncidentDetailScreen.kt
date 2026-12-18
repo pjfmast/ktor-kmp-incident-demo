@@ -1,47 +1,11 @@
 package incident.client.management.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,13 +21,7 @@ import coil3.compose.AsyncImage
 import incident.client.core.designsystem.components.LoadingOverlay
 import incident.client.core.designsystem.components.LocalToaster
 import incident.client.core.designsystem.components.TopNavBar
-import incident.client.core.designsystem.icons.ArrowDropDownIcon
-import incident.client.core.designsystem.icons.CheckCircleIcon
-import incident.client.core.designsystem.icons.CloseIcon
-import incident.client.core.designsystem.icons.DateRangeIcon
-import incident.client.core.designsystem.icons.DeleteIcon
-import incident.client.core.designsystem.icons.LocationOnIcon
-import incident.client.core.designsystem.icons.PersonIcon
+import incident.client.core.designsystem.icons.*
 import incident.client.core.network.ServerConfig
 import incident.client.core.platform.GeoLocation
 import incident.client.core.util.currentLanguage
@@ -74,7 +32,6 @@ import incident.client.incidents.ui.IncidentDisplayHelper.getStatusColor
 import incident.client.incidents.ui.components.IncidentMap
 import incident.client.incidents.ui.components.IncidentVehicleCard
 import incident.client.resources.*
-import incident.client.users.ui.color
 import incident.core.incidents.IncidentResponse
 import incident.core.incidents.Priority
 import incident.core.incidents.ReporterResponse
@@ -93,7 +50,7 @@ fun IncidentDetailScreen(
     viewModel: IncidentDetailViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isBusy by viewModel.isLoading.collectAsStateWithLifecycle()
+    val isBusy = uiState.isLoading || uiState.isSaving
     val language = currentLanguage()
 
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
@@ -219,7 +176,7 @@ fun IncidentDetailScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.surface)
         ) {
-            if (isBusy && uiState.currentIncident == null) {
+            if (uiState.isLoading && uiState.currentIncident == null) {
                 LoadingOverlay(isLoading = true)
             } else if (uiState.currentIncident == null) {
                 Box(
@@ -239,7 +196,6 @@ fun IncidentDetailScreen(
                         reportedUser = uiState.reportedUser,
                         similarIncidents = uiState.similarIncidents,
                         onSimilarIncidentClick = onNavigateToIncident,
-                        selectedLocation = selectedLocation,
                         onPriorityChange = { priority ->
                             viewModel.updatePriority(incident.id, priority)
                         },
@@ -323,7 +279,6 @@ private fun IncidentManagementContent(
     reportedUser: ReporterResponse?,
     similarIncidents: SimilarIncidentsState,
     onSimilarIncidentClick: (Long) -> Unit,
-    selectedLocation: GeoLocation?,
     onPriorityChange: (Priority) -> Unit,
     onStatusChange: (Status) -> Unit,
     onDelete: () -> Unit,

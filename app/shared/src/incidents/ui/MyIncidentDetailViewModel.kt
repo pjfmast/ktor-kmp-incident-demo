@@ -1,14 +1,14 @@
 package incident.client.incidents.ui
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.core.network.ApiResult
-import incident.client.core.ui.BaseViewModel
+import incident.client.core.ui.whileLoading
 import incident.client.incidents.data.IncidentDataStore
 import incident.client.incidents.data.IncidentRepository
-import incident.core.auth.*
-import incident.core.core.*
-import incident.core.incidents.*
-import incident.core.users.*
+import incident.core.incidents.Category
+import incident.core.incidents.IncidentResponse
+import incident.core.incidents.UpdateIncidentRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,10 +18,11 @@ import kotlinx.coroutines.launch
 class MyIncidentDetailViewModel(
     private val incidentRepository: IncidentRepository,
     private val incidentDataStore: IncidentDataStore
-) : BaseViewModel() {
+) : ViewModel() {
 
     // The screen shows a (translated) message for these results
     data class MyIncidentDetailUiState(
+        val isSaving: Boolean = false,
         val updateResult: ApiResult<IncidentResponse>? = null,
         val deleteResult: ApiResult<Unit>? = null
     )
@@ -39,7 +40,7 @@ class MyIncidentDetailViewModel(
         longitude: Double? = null
     ) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSaving = it) }) {
                 val updateRequest = UpdateIncidentRequest(
                     category = category,
                     description = description,
@@ -56,7 +57,7 @@ class MyIncidentDetailViewModel(
 
     fun deleteIncident(incidentId: Long) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSaving = it) }) {
                 val result = incidentRepository.deleteIncident(incidentId)
                 _uiState.update { it.copy(deleteResult = result) }
             }

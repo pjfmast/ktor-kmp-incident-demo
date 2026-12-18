@@ -1,16 +1,15 @@
 package incident.client.users.ui
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.core.network.ApiResult
 import incident.client.core.network.SessionManager
-import incident.client.core.ui.BaseViewModel
+import incident.client.core.ui.whileLoading
 import incident.client.core.util.UiText
 import incident.client.resources.*
 import incident.client.users.data.UserRepository
-import incident.core.auth.*
-import incident.core.core.*
-import incident.core.incidents.*
-import incident.core.users.*
+import incident.core.users.Role
+import incident.core.users.UserResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,11 +20,13 @@ import org.jetbrains.compose.resources.StringResource
 class UserManagementViewModel(
     private val repository: UserRepository,
     private val session: SessionManager
-) : BaseViewModel() {
+) : ViewModel() {
 
     data class UserManagementUiState(
         val userRole: Role? = null,
         val users: List<UserResponse> = emptyList(),
+        val isLoading: Boolean = false,
+        val isSaving: Boolean = false,
         val unauthorizedState: Boolean = false,
         val showLoadMore: Boolean = false,
         val toastMessage: UiText? = null
@@ -58,7 +59,7 @@ class UserManagementViewModel(
 
     fun loadUsers() {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isLoading = it) }) {
                 when (val result = repository.getAllUsers()) {
                     is ApiResult.Success -> {
                         _uiState.update {
@@ -77,7 +78,7 @@ class UserManagementViewModel(
 
     fun loadMoreUsers() {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isLoading = it) }) {
                 currentPage++
                 when (val result = repository.getAllUsers()) {
                     is ApiResult.Success -> {
@@ -95,7 +96,7 @@ class UserManagementViewModel(
 
     fun changeUserRole(userId: Long, newRole: Role) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSaving = it) }) {
                 when (val result = repository.updateUserRole(userId, newRole)) {
                     is ApiResult.Success -> {
                         val updated = uiState.value.users.map { user ->
@@ -111,7 +112,7 @@ class UserManagementViewModel(
 
     fun deleteUser(userId: Long) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSaving = it) }) {
                 when (val result = repository.deleteUser(userId)) {
                     is ApiResult.Success -> {
                         val updated = uiState.value.users.filter { it.id != userId.toString() }

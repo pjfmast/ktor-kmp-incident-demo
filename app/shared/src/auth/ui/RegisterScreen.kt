@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +28,8 @@ fun RegisterScreen(
     onNavigateToLogin: () -> Unit,
     viewModel: RegisterViewModel = koinViewModel()
 ) {
-    val isBusy by viewModel.isLoading.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isBusy = uiState.state is RegisterState.Loading
     val toaster = LocalToaster.current
 
     val registrationSuccessMessage = stringResource(Res.string.registration_successful_you_can_now_log_in)
@@ -58,7 +60,7 @@ fun RegisterScreen(
 @Composable
 private fun RegisterContent(
     isBusy: Boolean,
-    uiState: incident.client.auth.ui.RegisterUiState,
+    uiState: RegisterUiState,
     onRegister: (String, String, String, String) -> Unit,
     onClearError: () -> Unit,
     onNavigateToLogin: () -> Unit

@@ -1,7 +1,9 @@
 package incident.client
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import incident.client.auth.data.AuthRepository
+import incident.client.auth.ui.AutoLoginState
 import incident.client.auth.ui.LoginError
 import incident.client.auth.ui.LoginState
 import incident.client.auth.ui.LoginViewModel
@@ -19,21 +21,11 @@ import incident.core.core.PaginatedItemResponse
 import incident.core.incidents.*
 import incident.core.users.Role
 import incident.core.vehicles.VehicleResponse
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.*
+import kotlinx.coroutines.test.*
 import kotlinx.datetime.LocalDateTime
 import kotlinx.io.IOException
+import kotlin.test.*
 
 // (only paths without string resources are tested: the R class is not available in these JVM tests)
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,13 +44,16 @@ class ViewModelTest {
 
     // --- Login ----------------------------------------------------------------------------------
 
-    private class FakeAuthRepository(var result: ApiResult<Unit>) : AuthRepository {
+    private class FakeAuthRepository(
+        var result: ApiResult<Unit>,
+        private val savedToken: suspend () -> String? = { null }
+    ) : AuthRepository {
         override suspend fun login(username: String, password: String) = result
-        override suspend fun getSavedToken(): String? = null
+        override suspend fun getSavedToken(): String? = savedToken()
         override suspend fun logout(keepLocalData: Boolean) {}
     }
 
-    private suspend fun kotlinx.coroutines.test.TestScope.loginWith(result: ApiResult<Unit>): LoginState {
+    private fun kotlinx.coroutines.test.TestScope.loginWith(result: ApiResult<Unit>): LoginState {
         val viewModel = LoginViewModel(FakeAuthRepository(result))
         viewModel.login("ron", "pwd")
         advanceUntilIdle()
@@ -81,6 +76,47 @@ class ViewModelTest {
         assertEquals(LoginState.Error(LoginError.EMPTY_FIELDS), viewModel.uiState.value.loginState)
     }
 
+    @Test
+    fun `auto login reports whether a saved token exists`() = runTest {
+        val withToken = LoginViewModel(FakeAuthRepository(ApiResult.Success(Unit)) { "token" })
+        withToken.checkAutoLogin()
+        advanceUntilIdle()
+        assertEquals(AutoLoginState.TokenFound, withToken.uiState.value.autoLoginState)
+
+        val withoutToken = LoginViewModel(FakeAuthRepository(ApiResult.Success(Unit)))
+        withoutToken.checkAutoLogin()
+        advanceUntilIdle()
+        assertEquals(AutoLoginState.NoToken, withoutToken.uiState.value.autoLoginState)
+    }
+
+    @Test
+    fun `a cancellation exception from saved token lookup reports an error`() = runTest {
+        val viewModel = LoginViewModel(
+            FakeAuthRepository(ApiResult.Success(Unit)) {
+                throw CancellationException("token lookup timed out")
+            }
+        )
+
+        viewModel.checkAutoLogin()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.autoLoginState is AutoLoginState.Error)
+    }
+
+    @Test
+    fun `auto login remains checking when its coroutine is cancelled`() = runTest {
+        val viewModel = LoginViewModel(
+            FakeAuthRepository(ApiResult.Success(Unit)) { awaitCancellation() }
+        )
+
+        viewModel.checkAutoLogin()
+        advanceUntilIdle()
+        viewModel.viewModelScope.cancel()
+        advanceUntilIdle()
+
+        assertEquals(AutoLoginState.Checking, viewModel.uiState.value.autoLoginState)
+    }
+
     // --- Vehicle lookup when reporting ----------------------------------------------------------
 
     private class FakeVehicleRepository(val result: ApiResult<VehicleResponse>) : VehicleRepository {
@@ -91,7 +127,7 @@ class ViewModelTest {
         }
     }
 
-    private suspend fun kotlinx.coroutines.test.TestScope.lookUp(
+    private fun TestScope.lookUp(
         plate: String,
         vehicles: FakeVehicleRepository
     ): ReportIncidentViewModel {

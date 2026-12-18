@@ -1,12 +1,14 @@
 package incident.client.auth.ui
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.auth.data.AuthRepository
 import incident.client.core.network.ApiResult
-import incident.client.core.ui.BaseViewModel
 import incident.client.core.util.UiText
 import incident.client.resources.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,7 +22,7 @@ data class LoginUiState(
 
 class LoginViewModel(
     private val repository: AuthRepository
-) : BaseViewModel() {
+) : ViewModel() {
 
     // Consolidated uiState
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -35,9 +37,7 @@ class LoginViewModel(
         _uiState.update { it.copy(loginState = LoginState.Loading) }
 
         viewModelScope.launch {
-            val result = withLoading {
-                repository.login(username, password)
-            }
+            val result = repository.login(username, password)
 
             val newState = when (result) {
                 is ApiResult.Success -> LoginState.Success
@@ -53,18 +53,17 @@ class LoginViewModel(
         }
     }
 
-
-
     fun checkAutoLogin() {
         viewModelScope.launch {
             try {
-                val token = withLoading { repository.getSavedToken() }
+                val token = repository.getSavedToken()
                 val state = if (!token.isNullOrEmpty()) AutoLoginState.TokenFound else AutoLoginState.NoToken
                 _uiState.update { it.copy(autoLoginState = state) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                _uiState.update { it.copy(autoLoginState = AutoLoginState.Error(UiText.of(Res.string.saved_login_check_failed))) }
+            } catch (e: Exception) {
+                if (e is CancellationException) currentCoroutineContext().ensureActive()
+                _uiState.update {
+                    it.copy(autoLoginState = AutoLoginState.Error(UiText.of(Res.string.saved_login_check_failed)))
+                }
             }
         }
     }

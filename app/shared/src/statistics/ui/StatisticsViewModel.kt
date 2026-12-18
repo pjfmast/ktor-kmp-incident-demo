@@ -1,10 +1,11 @@
 package incident.client.statistics.ui
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.ai.data.AiRepository
 import incident.client.core.network.ApiResult
 import incident.client.core.network.SessionManager
-import incident.client.core.ui.BaseViewModel
+import incident.client.core.ui.whileLoading
 import incident.client.core.util.UiText
 import incident.client.incidents.data.IncidentRepository
 import incident.client.resources.*
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class StatisticsUiState(
+    val isLoading: Boolean = false,
     val userRole: Role? = null,
     val unauthorizedState: Boolean = false,
     val toastMessage: UiText? = null,
@@ -43,7 +45,7 @@ class StatisticsViewModel(
     private val incidentRepository: IncidentRepository,
     private val session: SessionManager,
     private val aiRepository: AiRepository
-) : BaseViewModel() {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(StatisticsUiState())
     val uiState: StateFlow<StatisticsUiState> = _uiState.asStateFlow()
@@ -60,7 +62,7 @@ class StatisticsViewModel(
     fun refreshIncidents() {
         if (loadJob?.isActive == true) return
         loadJob = viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isLoading = it) }) {
                 when (val result = incidentRepository.getAllIncidents()) {
                     is ApiResult.Success -> _uiState.update { it.copy(allIncidents = result.data) }
                     is ApiResult.Unauthorized -> _uiState.update { it.copy(unauthorizedState = true) }

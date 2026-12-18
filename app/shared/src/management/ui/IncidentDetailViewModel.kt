@@ -1,18 +1,17 @@
 package incident.client.management.ui
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.ai.data.AiRepository
 import incident.client.core.network.ApiResult
 import incident.client.core.network.SessionManager
-import incident.client.core.ui.BaseViewModel
+import incident.client.core.ui.whileLoading
 import incident.client.core.util.UiText
 import incident.client.incidents.data.IncidentRepository
 import incident.client.resources.*
 import incident.core.ai.SimilarIncidentResponse
-import incident.core.auth.*
-import incident.core.core.*
 import incident.core.incidents.*
-import incident.core.users.*
+import incident.core.users.Role
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +20,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 data class IncidentDetailUiState(
+    val isLoading: Boolean = false,
+    val isSaving: Boolean = false,
     val userRole: Role? = null,
     val currentIncident: IncidentResponse? = null,
     // sent along with the incident; null for an anonymous report
@@ -42,7 +43,7 @@ class IncidentDetailViewModel(
     private val incidentRepository: IncidentRepository,
     private val session: SessionManager,
     private val aiRepository: AiRepository
-) : BaseViewModel() {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(IncidentDetailUiState())
     val uiState: StateFlow<IncidentDetailUiState> = _uiState.asStateFlow()
@@ -76,7 +77,7 @@ class IncidentDetailViewModel(
     fun getIncidentById(incidentId: Long, language: String) {
         lastLanguage = language
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isLoading = it) }) {
                 when (val result = incidentRepository.getIncidentById(incidentId)) {
                     is ApiResult.Success -> {
                         val incident = result.data
@@ -124,7 +125,7 @@ class IncidentDetailViewModel(
 
     fun updatePriority(incidentId: Long, priority: Priority) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSaving = it) }) {
                 when (val result = incidentRepository.changeIncidentPriority(incidentId, priority)) {
                     is ApiResult.Success -> {
                         getIncidentById(incidentId, lastLanguage)
@@ -138,7 +139,7 @@ class IncidentDetailViewModel(
 
     fun updateStatus(incidentId: Long, status: Status) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSaving = it) }) {
                 when (val result = incidentRepository.changeIncidentStatus(incidentId, status)) {
                     is ApiResult.Success -> {
                         getIncidentById(incidentId, lastLanguage)
@@ -152,7 +153,7 @@ class IncidentDetailViewModel(
 
     fun deleteIncident(incidentId: Long) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSaving = it) }) {
                 when (val result = incidentRepository.deleteIncident(incidentId)) {
                     is ApiResult.Success -> showToast(UiText.of(Res.string.incident_deleted_successfully))
                     else -> handleFailure(Res.string.incident_delete_failed, result)
@@ -163,7 +164,7 @@ class IncidentDetailViewModel(
 
     fun updateLocation(incidentId: Long, latitude: Double, longitude: Double) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSaving = it) }) {
                 val updateRequest = UpdateIncidentRequest(
                     latitude = latitude,
                     longitude = longitude

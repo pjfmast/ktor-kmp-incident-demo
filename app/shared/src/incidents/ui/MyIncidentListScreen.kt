@@ -1,44 +1,16 @@
 package incident.client.incidents.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,12 +25,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import incident.client.core.designsystem.components.LoadingOverlay
 import incident.client.core.designsystem.components.LocalToaster
-import incident.client.core.designsystem.icons.AddIcon
-import incident.client.core.designsystem.icons.LanguageIcon
-import incident.client.core.designsystem.icons.LogoutIcon
-import incident.client.core.designsystem.icons.PersonIcon
-import incident.client.core.designsystem.icons.SettingsIcon
-import incident.client.core.designsystem.icons.UserAttributesIcon
+import incident.client.core.designsystem.icons.*
 import incident.client.core.offline.LogoutWithPendingChangesDialog
 import incident.client.core.platform.rememberOpenLanguageSettings
 import incident.client.incidents.ui.IncidentDisplayHelper.formatCategoryText
@@ -67,12 +34,7 @@ import incident.client.incidents.ui.IncidentDisplayHelper.getStatusColor
 import incident.client.incidents.ui.components.FilterDialog
 import incident.client.incidents.ui.components.SearchAndFilterBar
 import incident.client.incidents.ui.components.VehicleSummary
-import incident.client.navigation.BottomNavBar
-import incident.client.navigation.IncidentListKey
-import incident.client.navigation.IncidentMapKey
-import incident.client.navigation.MyIncidentListKey
-import incident.client.navigation.StatisticsKey
-import incident.client.navigation.UserManagementKey
+import incident.client.navigation.*
 import incident.client.resources.*
 import incident.core.incidents.Status
 import incident.core.users.Role
@@ -94,7 +56,8 @@ fun MyIncidentListScreen(
     backStack: NavBackStack<NavKey>
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isBusy by viewModel.isLoading.collectAsStateWithLifecycle()
+    val isBusy = uiState.isLoading
+    val isLoggingOut = uiState.isLoggingOut
     val userRole = uiState.userRole
     val toaster = LocalToaster.current
     var showFilterDialog by remember { mutableStateOf(false) }
@@ -161,6 +124,7 @@ fun MyIncidentListScreen(
             paddingValues = paddingValues,
             uiState = uiState,
             isBusy = isBusy,
+            isLoggingOut = isLoggingOut,
             onIncidentClick = { incident ->
                 viewModel.saveSelectedIncident(incident)
                 onNavigateToDetail()
@@ -192,8 +156,9 @@ fun MyIncidentListScreen(
 @Composable
 private fun MyIncidentListContent(
     paddingValues: PaddingValues,
-    uiState: incident.client.incidents.ui.MyIncidentListUiState,
+    uiState: MyIncidentListUiState,
     isBusy: Boolean,
+    isLoggingOut: Boolean,
     onIncidentClick: (incident.core.incidents.IncidentResponse) -> Unit,
     onNavigateToReport: () -> Unit,
     onNavigateToUserProfile: (String) -> Unit,
@@ -501,7 +466,7 @@ private fun MyIncidentListContent(
             }
         }
 
-        LoadingOverlay(isLoading = isBusy)
+        LoadingOverlay(isLoading = isBusy || isLoggingOut)
     }
 }
 

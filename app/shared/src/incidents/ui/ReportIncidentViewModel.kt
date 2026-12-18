@@ -1,11 +1,12 @@
 package incident.client.incidents.ui
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.core.network.ApiResult
 import incident.client.core.platform.PhotoStorage
 import incident.client.core.platform.ioDispatcher
-import incident.client.core.ui.BaseViewModel
+import incident.client.core.ui.whileLoading
 import incident.client.core.util.UiText
 import incident.client.incidents.data.IncidentRepository
 import incident.client.incidents.data.VehicleRepository
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 
 @Serializable
@@ -44,7 +46,8 @@ data class ReportIncidentUiState(
     val showPermissionDeniedWarning: Boolean = false,
     val showImageSourceDialog: Boolean = false,
     val shouldRequestLocationPermission: Boolean = false,
-    val shouldUseCurrentLocation: Boolean = false
+    val shouldUseCurrentLocation: Boolean = false,
+    @Transient val isSubmitting: Boolean = false
 )
 
 @Serializable
@@ -57,7 +60,7 @@ class ReportIncidentViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val vehicleRepository: VehicleRepository,
     private val photoStorage: PhotoStorage
-) : BaseViewModel() {
+) : ViewModel() {
 
     private companion object {
         const val UI_STATE_KEY = "report_incident_ui_state"
@@ -189,7 +192,7 @@ class ReportIncidentViewModel(
         }
 
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isSubmitting = it) }) {
                 val result = repository.createIncident(
                     CreateIncidentRequest(
                         category = state.selectedCategory,

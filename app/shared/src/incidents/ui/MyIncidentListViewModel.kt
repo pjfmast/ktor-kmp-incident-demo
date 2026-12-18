@@ -1,11 +1,12 @@
 package incident.client.incidents.ui
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.auth.data.AuthRepository
 import incident.client.core.network.ApiResult
 import incident.client.core.network.SessionManager
 import incident.client.core.offline.LocalIncidentStore
-import incident.client.core.ui.BaseViewModel
+import incident.client.core.ui.whileLoading
 import incident.client.core.util.UiText
 import incident.client.incidents.data.IncidentDataStore
 import incident.client.incidents.data.IncidentRepository
@@ -28,6 +29,8 @@ import org.jetbrains.compose.resources.StringResource
 data class MyIncidentListUiState(
     val user: UserResponse? = null,
     val incidents: List<IncidentResponse> = emptyList(),
+    val isLoading: Boolean = false,
+    val isLoggingOut: Boolean = false,
     // incidents after search and filters; the statistics keep using all incidents
     val filteredIncidents: List<IncidentResponse> = emptyList(),
     val searchQuery: String = "",
@@ -55,7 +58,7 @@ class MyIncidentListViewModel(
     private val localStore: LocalIncidentStore,
     // the name shown for a category, status or priority, e.g. "Verkeer"; searching uses it too
     private val displayName: (Enum<*>) -> String
-) : BaseViewModel() {
+) : ViewModel() {
     private val _uiState = MutableStateFlow(MyIncidentListUiState())
     val uiState: StateFlow<MyIncidentListUiState> = _uiState.asStateFlow()
 
@@ -107,11 +110,11 @@ class MyIncidentListViewModel(
 
     private fun loadUserData() {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isLoading = it) }) {
                 when (val userResult = userRepository.getCurrentUser()) {
                     is ApiResult.Success -> {
                         _uiState.update { it.copy(user = userResult.data, toastMessage = null) }
-                        loadUserIncidents()
+                        fetchUserIncidents()
                     }
 
                     // only an ended session logs out; otherwise (e.g. no connection) the user can try again
@@ -124,16 +127,20 @@ class MyIncidentListViewModel(
 
     private fun loadUserIncidents() {
         viewModelScope.launch {
-            withLoading {
-                when (val incidentsResult = incidentRepository.getMyIncidents()) {
-                    is ApiResult.Success -> {
-                        updateAndFilter { it.copy(incidents = incidentsResult.data, toastMessage = null) }
-                    }
-                    is ApiResult.Unauthorized -> endSession()
-                    // the list keeps showing what was loaded before
-                    else -> showFailure(Res.string.incidents_load_failed, incidentsResult)
-                }
+            _uiState.whileLoading({ copy(isLoading = it) }) {
+                fetchUserIncidents()
             }
+        }
+    }
+
+    private suspend fun fetchUserIncidents() {
+        when (val incidentsResult = incidentRepository.getMyIncidents()) {
+            is ApiResult.Success -> {
+                updateAndFilter { it.copy(incidents = incidentsResult.data, toastMessage = null) }
+            }
+            is ApiResult.Unauthorized -> endSession()
+            // the list keeps showing what was loaded before
+            else -> showFailure(Res.string.incidents_load_failed, incidentsResult)
         }
     }
 
@@ -164,7 +171,7 @@ class MyIncidentListViewModel(
 
     private fun signOut(keepLocalData: Boolean) {
         viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isLoggingOut = it) }) {
                 try {
                     authRepository.logout(keepLocalData)
                 } finally {

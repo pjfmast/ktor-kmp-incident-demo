@@ -47,7 +47,7 @@ fun IncidentMapScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val unauthorizedState = uiState.unauthorizedState
     val userRole = uiState.userRole
-    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val isLoading = uiState.isLoading
     val filteredIncidents = uiState.filteredIncidents
     val hasActiveFilters by remember { derivedStateOf { viewModel.hasActiveFilters } }
 

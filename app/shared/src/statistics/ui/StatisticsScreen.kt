@@ -1,8 +1,6 @@
 package incident.client.statistics.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,25 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,30 +47,21 @@ import incident.client.incidents.ui.IncidentDisplayHelper
 import incident.client.incidents.ui.IncidentDisplayHelper.formatCategoryText
 import incident.client.incidents.ui.IncidentDisplayHelper.formatPriorityText
 import incident.client.incidents.ui.IncidentDisplayHelper.formatStatusText
-import incident.client.navigation.BottomNavBar
-import incident.client.navigation.IncidentListKey
-import incident.client.navigation.IncidentMapKey
-import incident.client.navigation.MyIncidentListKey
-import incident.client.navigation.StatisticsKey
-import incident.client.navigation.UserManagementKey
+import incident.client.navigation.*
 import incident.client.resources.*
-import incident.client.users.ui.color
-import incident.core.incidents.IncidentStatistics
-import incident.core.incidents.CategoryCount
 import incident.core.incidents.DayCount
-import incident.core.incidents.PriorityCount
-import incident.core.incidents.StatusCount
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
-import kotlin.time.Clock
-import kotlin.time.Duration
+import incident.core.incidents.IncidentStatistics
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import kotlin.time.Clock
+import kotlin.time.Duration
 
 /** Single-hue series color for magnitude bars (one entity type per chart, so no legend needed). */
 private val SeriesBlue = Color(0xFF257DE0)
@@ -113,7 +87,7 @@ fun StatisticsScreen(
     viewModel: StatisticsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val isLoading = uiState.isLoading
     val language = currentLanguage()
     val toaster = LocalToaster.current
 

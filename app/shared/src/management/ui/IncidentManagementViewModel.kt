@@ -1,9 +1,10 @@
 package incident.client.management.ui
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import incident.client.core.network.ApiResult
 import incident.client.core.network.SessionManager
-import incident.client.core.ui.BaseViewModel
+import incident.client.core.ui.whileLoading
 import incident.client.core.util.UiText
 import incident.client.incidents.data.IncidentQuery
 import incident.client.incidents.data.IncidentRepository
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 data class IncidentManagementUiState(
+    val isLoading: Boolean = false,
     val userRole: Role? = null,
     val unauthorizedState: Boolean = false,
     val showLoadMore: Boolean = false,
@@ -50,7 +52,7 @@ class IncidentManagementViewModel(
     private val session: SessionManager,
     // the name shown for a category, status or priority, e.g. "Verkeer"; searching uses it too
     private val displayName: (Enum<*>) -> String
-) : BaseViewModel() {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(IncidentManagementUiState())
     val uiState: StateFlow<IncidentManagementUiState> = _uiState.asStateFlow()
@@ -89,10 +91,12 @@ class IncidentManagementViewModel(
     // Loads the first page again with the current search and filters (for the map: all pages).
     // [debounce] waits until the user stops typing; a newer reload cancels this one.
     private fun reload(debounce: Duration = Duration.ZERO) {
-        loadJob?.cancel()
+        val previous = loadJob
+        previous?.cancel()
         loadJob = viewModelScope.launch {
-            delay(debounce)
-            withLoading {
+            previous?.join()
+            _uiState.whileLoading({ copy(isLoading = it) }) {
+                delay(debounce)
                 val query = currentQuery()
                 val incidents = mutableListOf<IncidentResponse>()
                 var page = 0
@@ -102,7 +106,7 @@ class IncidentManagementViewModel(
                     val result = incidentRepository.getPaginatedIncidents(page, pageSize, query)
                     if (result !is ApiResult.Success) {
                         handleFailure(Res.string.incidents_load_failed, result)
-                        return@withLoading
+                        return@whileLoading
                     }
                     incidents += result.data.data
                     totalCount = result.data.totalCount
@@ -118,7 +122,7 @@ class IncidentManagementViewModel(
     fun loadMoreIncidents() {
         if (loadJob?.isActive == true) return
         loadJob = viewModelScope.launch {
-            withLoading {
+            _uiState.whileLoading({ copy(isLoading = it) }) {
                 when (val result = incidentRepository.getPaginatedIncidents(loadedPages + 1, pageSize, currentQuery())) {
                     is ApiResult.Success -> {
                         loadedPages++
