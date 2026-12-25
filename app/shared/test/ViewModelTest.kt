@@ -53,7 +53,7 @@ class ViewModelTest {
         override suspend fun logout(keepLocalData: Boolean) {}
     }
 
-    private fun kotlinx.coroutines.test.TestScope.loginWith(result: ApiResult<Unit>): LoginState {
+    private fun TestScope.loginWith(result: ApiResult<Unit>): LoginState {
         val viewModel = LoginViewModel(FakeAuthRepository(result))
         viewModel.login("ron", "pwd")
         advanceUntilIdle()
@@ -142,9 +142,9 @@ class ViewModelTest {
         val nissan = VehicleResponse("Z797HL", "NISSAN", "QASHQAI", "Grijs")
         val vehicles = FakeVehicleRepository(ApiResult.Success(nissan))
 
-        val state = lookUp("Z797HL", vehicles).uiState.value
-        assertEquals(VehicleLookup.FOUND, state.vehicleLookup)
-        assertEquals(nissan, state.vehicle)
+        (val vehicleLookup, val vehicle) = lookUp("Z797HL", vehicles).uiState.value
+        assertEquals(VehicleLookup.FOUND, vehicleLookup)
+        assertEquals(nissan, vehicle)
         assertEquals(listOf("Z797HL"), vehicles.requested)
     }
 
@@ -202,10 +202,10 @@ class ViewModelTest {
         advanceUntilIdle()
 
         // one request, with the final search and the category whose Dutch name matches
-        val query = incidents.requests.single().query
-        assertEquals("verk", query.search)
-        assertEquals(setOf(Category.TRAFFIC), query.searchCategories)
-        assertEquals(setOf(Status.ASSIGNED), query.statuses)
+        (val search, val searchCategories, val statuses) = incidents.requests.single().query
+        assertEquals("verk", search)
+        assertEquals(setOf(Category.TRAFFIC), searchCategories)
+        assertEquals(setOf(Status.ASSIGNED), statuses)
     }
 
     @Test
